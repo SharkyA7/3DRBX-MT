@@ -2046,20 +2046,118 @@ window.downloadModelOBJZip = async function(customStatusEl, customBtn){
           <div>
             <label style="display:block;font-size:8px;color:var(--gray);margin-bottom:4px"><span data-t-id="Filter" data-t-en="Filter">Filter</span></label>
             <select id="tex-upscale-filter" style="width:100%;padding:6px 8px;font-size:9px;background:rgba(255,255,255,.05);border:1px solid var(--border);border-radius:4px;color:var(--white)">
-              <option value="lanczos3" data-t-id="Lanczos3 (sharp, good for photos)" data-t-en="Lanczos3 (sharp, good for photos)">Lanczos3</option>
-              <option value="robidouxsharp" data-t-id="RobidouxSharp (balanced, IM default)" data-t-en="RobidouxSharp (balanced, IM default)">RobidouxSharp</option>
-              <option value="catmullrom" data-t-id="Catmull-Rom (sharp, B=0 C=0.5)" data-t-en="Catmull-Rom (sharp, B=0 C=0.5)">Catmull-Rom</option>
+              <!-- Lanczos family -->
+              <optgroup label="—— Lanczos (windowed sinc) ——">
+              <option value="lanczos2" data-t-id="Lanczos2 (2-lobe, faster)" data-t-en="Lanczos2 (2-lobe, faster)">Lanczos2</option>
+              <option value="lanczos3" data-t-id="Lanczos3 (3-lobe, sharp, photos)" data-t-en="Lanczos3 (3-lobe, sharp, photos)">Lanczos3</option>
+              <option value="lanczos4" data-t-id="Lanczos4 (4-lobe, sharper)" data-t-en="Lanczos4 (4-lobe, sharper)">Lanczos4</option>
+              <option value="lanczos5" data-t-id="Lanczos5 (5-lobe, max sharpness)" data-t-en="Lanczos5 (5-lobe, max sharpness)">Lanczos5</option>
+              </optgroup>
+              <!-- Mitchell-Netravali family -->
+              <optgroup label="—— Mitchell-Netravali ——">
+              <option value="hermite" data-t-id="Hermite (B=0 C=0, cubic spline)" data-t-en="Hermite (B=0 C=0, cubic spline)">Hermite</option>
+              <option value="catmullrom" data-t-id="Catmull-Rom (B=0 C=0.5, sharp)" data-t-en="Catmull-Rom (B=0 C=0.5, sharp)">Catmull-Rom</option>
+              <option value="mitchell" data-t-id="Mitchell (B=1/3 C=1/3, balanced)" data-t-en="Mitchell (B=1/3 C=1/3, balanced)">Mitchell</option>
+              <option value="robidoux" data-t-id="Robidoux (minimal error, soft)" data-t-en="Robidoux (minimal error, soft)">Robidoux</option>
+              <option value="robidouxsharp" data-t-id="RobidouxSharp (IM default, balanced)" data-t-en="RobidouxSharp (IM default, balanced)">RobidouxSharp</option>
+              </optgroup>
+              <!-- Spline (B-spline) family -->
+              <optgroup label="—— B-Spline ——">
+              <option value="spline16" data-t-id="Spline16 (2-lobe B-spline)" data-t-en="Spline16 (2-lobe B-spline)">Spline16</option>
+              <option value="spline36" data-t-id="Spline36 (3-lobe B-spline)" data-t-en="Spline36 (3-lobe B-spline)">Spline36</option>
               <option value="spline64" data-t-id="Spline64 (4-lobe B-spline)" data-t-en="Spline64 (4-lobe B-spline)">Spline64</option>
-              <option value="spline64-2xssaa" data-t-id="2xSSAA Spline64 (max quality, 2-pass)" data-t-en="2xSSAA Spline64 (max quality, 2-pass)">2xSSAA Spline64</option>
-              <option value="ewa-lanczos3" data-t-id="EWA Lanczos3 (rotation/perspective)" data-t-en="EWA Lanczos3 (rotation/perspective)">EWA Lanczos3</option>
-              <option value="ewa-robidouxsharp" data-t-id="EWA RobidouxSharp (general EWA)" data-t-en="EWA RobidouxSharp (general EWA)">EWA RobidouxSharp</option>
-              <option value="ewa-spline64" data-t-id="EWA Spline64 (max quality EWA)" data-t-en="EWA Spline64 (max quality EWA)">EWA Spline64</option>
-              <option value="ewa-spline64-2xssaa" data-t-id="2xSSAA EWA Spline64 (best for rotated)" data-t-en="2xSSAA EWA Spline64 (best for rotated)">2xSSAA EWA Spline64</option>
+              <option value="spline64-2xssaa" data-t-id="2xSSAA Spline64 (max quality, 2-pass)" data-t-en="2xSSAA Spline64 (max quality, 2-pass)">2xSSAA Spline64 ⚠</option>
+              </optgroup>
+              <!-- Windowed Sinc variants -->
+              <optgroup label="—— Windowed Sinc ——">
+              <option value="hamming" data-t-id="Hamming window (less ringing)" data-t-en="Hamming window (less ringing)">Hamming</option>
+              <option value="blackmanharris" data-t-id="Blackman-Harris (low ringing)" data-t-en="Blackman-Harris (low ringing)">Blackman-Harris</option>
+              <option value="kaiser" data-t-id="Kaiser window (adjustable, alpha=4)" data-t-en="Kaiser window (adjustable, alpha=4)">Kaiser</option>
+              </optgroup>
+              <!-- EWA Jinc -->
+              <optgroup label="—— EWA Jinc (ImageMagick -distort) ——">
+              <option value="ewa-jinc" data-t-id="EWA Jinc (IM -distort default)" data-t-en="EWA Jinc (IM -distort default)">EWA Jinc</option>
+              <option value="ewa-jinc-sharp" data-t-id="EWA Jinc Sharp" data-t-en="EWA Jinc Sharp">EWA Jinc Sharp</option>
+              </optgroup>
+              <!-- NoHalo/LoHalo -->
+              <optgroup label="—— GEGL Recursive ——">
+              <option value="nohalo" data-t-id="NoHalo (no ringing)" data-t-en="NoHalo (no ringing)">NoHalo</option>
+              <option value="lohalo" data-t-id="LoHalo (balanced, slight halo)" data-t-en="LoHalo (balanced, slight halo)">LoHalo</option>
+              </optgroup>
+              <!-- Pixel art -->
+              <optgroup label="—— Pixel Art ——">
               <option value="nearest" data-t-id="Nearest (pixel art, no blur)" data-t-en="Nearest (pixel art, no blur)">Nearest</option>
+              </optgroup>
+            </select>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px" id="tex-upscale-chain-row">
+          <div>
+            <label style="display:flex;align-items:center;gap:4px;cursor:pointer;font-size:9px;color:var(--white);white-space:nowrap">
+              <input type="checkbox" id="tex-upscale-chain" style="accent-color:var(--accent)"> <span data-t-id="Chain filter (2-pass)" data-t-en="Chain filter (2-pass)">Chain filter (2-pass)</span>
+            </label>
+          </div>
+          <div id="tex-upscale-filter2-wrap">
+            <label style="display:block;font-size:8px;color:var(--gray);margin-bottom:4px"><span data-t-id="Second Filter" data-t-en="Second Filter">Second Filter</span></label>
+            <select id="tex-upscale-filter2" style="width:100%;padding:6px 8px;font-size:9px;background:rgba(255,255,255,.05);border:1px solid var(--border);border-radius:4px;color:var(--white)">
+              <option value="none" data-t-id="None" data-t-en="None">None</option>
+              <!-- Lanczos family -->
+              <optgroup label="—— Lanczos (windowed sinc) ——">
+              <option value="lanczos2" data-t-id="Lanczos2 (2-lobe, faster)" data-t-en="Lanczos2 (2-lobe, faster)">Lanczos2</option>
+              <option value="lanczos3" data-t-id="Lanczos3 (3-lobe, sharp, photos)" data-t-en="Lanczos3 (3-lobe, sharp, photos)">Lanczos3</option>
+              <option value="lanczos4" data-t-id="Lanczos4 (4-lobe, sharper)" data-t-en="Lanczos4 (4-lobe, sharper)">Lanczos4</option>
+              <option value="lanczos5" data-t-id="Lanczos5 (5-lobe, max sharpness)" data-t-en="Lanczos5 (5-lobe, max sharpness)">Lanczos5</option>
+              </optgroup>
+              <!-- Mitchell-Netravali family -->
+              <optgroup label="—— Mitchell-Netravali ——">
+              <option value="hermite" data-t-id="Hermite (B=0 C=0, cubic spline)" data-t-en="Hermite (B=0 C=0, cubic spline)">Hermite</option>
+              <option value="catmullrom" data-t-id="Catmull-Rom (B=0 C=0.5, sharp)" data-t-en="Catmull-Rom (B=0 C=0.5, sharp)">Catmull-Rom</option>
+              <option value="mitchell" data-t-id="Mitchell (B=1/3 C=1/3, balanced)" data-t-en="Mitchell (B=1/3 C=1/3, balanced)">Mitchell</option>
+              <option value="robidoux" data-t-id="Robidoux (minimal error, soft)" data-t-en="Robidoux (minimal error, soft)">Robidoux</option>
+              <option value="robidouxsharp" data-t-id="RobidouxSharp (IM default, balanced)" data-t-en="RobidouxSharp (IM default, balanced)">RobidouxSharp</option>
+              </optgroup>
+              <!-- Spline (B-spline) family -->
+              <optgroup label="—— B-Spline ——">
+              <option value="spline16" data-t-id="Spline16 (2-lobe B-spline)" data-t-en="Spline16 (2-lobe B-spline)">Spline16</option>
+              <option value="spline36" data-t-id="Spline36 (3-lobe B-spline)" data-t-en="Spline36 (3-lobe B-spline)">Spline36</option>
+              <option value="spline64" data-t-id="Spline64 (4-lobe B-spline)" data-t-en="Spline64 (4-lobe B-spline)">Spline64</option>
+              <option value="spline64-2xssaa" data-t-id="2xSSAA Spline64 (max quality, 2-pass)" data-t-en="2xSSAA Spline64 (max quality, 2-pass)">2xSSAA Spline64 ⚠</option>
+              </optgroup>
+              <!-- Windowed Sinc variants -->
+              <optgroup label="—— Windowed Sinc ——">
+              <option value="hamming" data-t-id="Hamming window (less ringing)" data-t-en="Hamming window (less ringing)">Hamming</option>
+              <option value="blackmanharris" data-t-id="Blackman-Harris (low ringing)" data-t-en="Blackman-Harris (low ringing)">Blackman-Harris</option>
+              <option value="kaiser" data-t-id="Kaiser window (adjustable, alpha=4)" data-t-en="Kaiser window (adjustable, alpha=4)">Kaiser</option>
+              </optgroup>
+              <!-- EWA Jinc -->
+              <optgroup label="—— EWA Jinc (ImageMagick -distort) ——">
+              <option value="ewa-jinc" data-t-id="EWA Jinc (IM -distort default)" data-t-en="EWA Jinc (IM -distort default)">EWA Jinc</option>
+              <option value="ewa-jinc-sharp" data-t-id="EWA Jinc Sharp" data-t-en="EWA Jinc Sharp">EWA Jinc Sharp</option>
+              </optgroup>
+              <!-- NoHalo/LoHalo -->
+              <optgroup label="—— GEGL Recursive ——">
+              <option value="nohalo" data-t-id="NoHalo (no ringing)" data-t-en="NoHalo (no ringing)">NoHalo</option>
+              <option value="lohalo" data-t-id="LoHalo (balanced, slight halo)" data-t-en="LoHalo (balanced, slight halo)">LoHalo</option>
+              </optgroup>
+              <!-- Pixel art -->
+              <optgroup label="—— Pixel Art ——">
+              <option value="nearest" data-t-id="Nearest (pixel art, no blur)" data-t-en="Nearest (pixel art, no blur)">Nearest</option>
+              </optgroup>
             </select>
           </div>
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
+          <div>
+            <label style="display:block;font-size:8px;color:var(--gray);margin-bottom:4px"><span data-t-id="Target Maps" data-t-en="Target Maps">Target Maps</span></label>
+            <select id="tex-upscale-targets" style="width:100%;padding:6px 8px;font-size:9px;background:rgba(255,255,255,.05);border:1px solid var(--border);border-radius:4px;color:var(--white)">
+              <option value="all" data-t-id="All Maps" data-t-en="All Maps">All Maps</option>
+              <option value="albedo" data-t-id="Albedo Only" data-t-en="Albedo Only">Albedo Only</option>
+              <option value="normal" data-t-id="Normal Only" data-t-en="Normal Only">Normal Only</option>
+              <option value="albedo-normal" data-t-id="Albedo + Normal" data-t-en="Albedo + Normal">Albedo + Normal</option>
+              <option value="color" data-t-id="Color Maps" data-t-en="Color Maps">Color Maps (Albedo, Emissive, Specular)</option>
+              <option value="data" data-t-id="Data Maps" data-t-en="Data Maps">Data Maps (Normal, Roughness, AO, etc.)</option>
+            </select>
+          </div>
           <div>
             <label style="display:block;font-size:8px;color:var(--gray);margin-bottom:4px"><span data-t-id="Snap" data-t-en="Snap">Snap</span></label>
             <select id="tex-upscale-snap" style="width:100%;padding:6px 8px;font-size:9px;background:rgba(255,255,255,.05);border:1px solid var(--border);border-radius:4px;color:var(--white)">
@@ -2078,11 +2176,38 @@ window.downloadModelOBJZip = async function(customStatusEl, customBtn){
               <input type="checkbox" id="tex-upscale-auto" style="accent-color:var(--accent)"> <span data-t-id="Auto-upscale on import" data-t-en="Auto-upscale on import">Auto-upscale on import</span>
             </label>
           </div>
+          <div>
+            <label style="display:flex;align-items:center;gap:4px;cursor:pointer;font-size:9px;color:var(--white);white-space:nowrap">
+              <input type="checkbox" id="tex-upscale-gpu" checked style="accent-color:var(--accent)"> <span data-t-id="GPU acceleration" data-t-en="GPU acceleration">GPU acceleration</span>
+            </label>
+          </div>
         </div>
         <div id="tex-upscale-preview" style="font-size:8px;color:var(--accent);margin-bottom:8px;min-height:18px"></div>
         <div style="display:flex;gap:8px;margin-top:4px">
           <button class="btn" id="tex-upscale-apply" onclick="applyTexUpscale()" style="flex:1" data-t-id="APPLY UPSCALE" data-t-en="APPLY UPSCALE">⟳ <span data-t-id="APPLY UPSCALE" data-t-en="APPLY UPSCALE">APPLY UPSCALE</span></button>
           <button class="btn" id="tex-upscale-cancel" onclick="cancelTexUpscale()" style="flex:1;display:none;background:linear-gradient(135deg,#cc3333,#aa2222)" data-t-id="CANCEL" data-t-en="CANCEL">✕ <span data-t-id="CANCEL" data-t-en="CANCEL">CANCEL</span></button>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
+          <button class="btn" id="tex-upscale-download" onclick="downloadUpscaledMaps()" style="background:linear-gradient(135deg,#2a4,#1a3)" data-t-id="DOWNLOAD UPSCALED MAPS" data-t-en="DOWNLOAD UPSCALED MAPS">⬇ <span data-t-id="DOWNLOAD UPSCALED MAPS" data-t-en="DOWNLOAD UPSCALED MAPS">DOWNLOAD UPSCALED MAPS</span></button>
+          <button class="btn" id="tex-upscale-download-zip" onclick="downloadAllMapsZip()" style="background:linear-gradient(135deg,#1a4,#0a3)" data-t-id="DOWNLOAD ALL MAPS ZIP" data-t-en="DOWNLOAD ALL MAPS ZIP">⬇ <span data-t-id="DOWNLOAD ALL MAPS ZIP" data-t-en="DOWNLOAD ALL MAPS ZIP">DOWNLOAD ALL MAPS</span></button>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:8px;color:var(--gray)">
+            <span data-t-id="Single Map" data-t-en="Single Map">Single Map</span>
+            <select id="tex-upscale-single-map" style="width:100%;padding:6px 8px;font-size:9px;background:rgba(255,255,255,.05);border:1px solid var(--border);border-radius:4px;color:var(--white)">
+              <option value="albedo">Albedo</option>
+              <option value="normal">Normal</option>
+              <option value="roughness">Roughness</option>
+              <option value="ao">AO</option>
+              <option value="emissive">Emissive</option>
+              <option value="curvature">Curvature</option>
+              <option value="specular">Specular</option>
+              <option value="bump">Bump</option>
+              <option value="metallic">Metallic</option>
+              <option value="alpha">Alpha</option>
+            </select>
+          </label>
+          <button class="btn" id="tex-upscale-download-single" onclick="downloadSingleUpscaledMap()" style="background:linear-gradient(135deg,#4a2,#3a1);align-self:end" data-t-id="DOWNLOAD 1 UPSCALED MAP" data-t-en="DOWNLOAD 1 UPSCALED MAP">⬇ <span data-t-id="DOWNLOAD 1 UPSCALED MAP" data-t-en="DOWNLOAD 1 UPSCALED MAP">DOWNLOAD 1 UPSCALED</span></button>
         </div>
       </div>
     </div>
@@ -5215,25 +5340,64 @@ function computeUpscaleSize(srcW, srcH, opts){
 // RobidouxSharp (ImageMagick): B=0.375, C=0.375 - verified from ImageMagick resize.c
 // Lanczos3: 3-lobe windowed sinc
 
-let resamplerWorker = null;
+// ===== Worker Pool for Parallel Upscaling =====
+const WORKER_COUNT = 4; // Adjust based on device cores
+let resamplerWorkers = [];
 let resamplerCancelToken = { cancelled: false };
+let workerQueue = [];
+let activeWorkers = 0;
 
-function createResamplerWorker() {
-  if (resamplerWorker) return resamplerWorker;
-  resamplerWorker = new Worker('/upscale-worker.js');
-  return resamplerWorker;
+// Memory management: estimate bytes needed for a task (input + intermediate + output Float32Arrays)
+function estimateTaskMemory(srcW, srcH, dstW, dstH) {
+  const inputBytes = srcW * srcH * 4 * 4; // Float32Array = 4 bytes per element
+  const outputBytes = dstW * dstH * 4 * 4;
+  // Intermediate buffers in worker (horizontal + vertical passes)
+  const intermediateBytes = Math.max(srcW, dstW) * Math.max(srcH, dstH) * 4 * 4 * 2;
+  return inputBytes + outputBytes + intermediateBytes;
 }
 
-function terminateResamplerWorker(){
-  if(resamplerWorker){
-    resamplerWorker.terminate();
-    resamplerWorker = null;
+// Max memory per worker (adjust based on device) - 100MB default
+const MAX_WORKER_MEMORY = 100 * 1024 * 1024;
+// Max total memory for all active workers
+const MAX_TOTAL_MEMORY = 300 * 1024 * 1024;
+
+function initWorkerPool() {
+  if (resamplerWorkers.length > 0) return;
+  for (let i = 0; i < WORKER_COUNT; i++) {
+    const worker = new Worker('/upscale-worker.js');
+    worker.idle = true;
+    resamplerWorkers.push(worker);
   }
 }
 
-function upscaleInWorker(srcCanvas, dstW, dstH, kernel, progressCb){
-  return new Promise((resolve, reject) => {
-    const worker = createResamplerWorker();
+function getIdleWorker() {
+  return resamplerWorkers.find(w => w.idle);
+}
+
+function getMaxParallelWorkers(srcW, srcH, dstW, dstH) {
+  const taskMem = estimateTaskMemory(srcW, srcH, dstW, dstH);
+  const byWorkerLimit = Math.max(1, Math.floor(MAX_WORKER_MEMORY / taskMem));
+  const byTotalLimit = Math.max(1, Math.floor(MAX_TOTAL_MEMORY / taskMem));
+  return Math.min(WORKER_COUNT, byWorkerLimit, byTotalLimit);
+}
+
+function upscaleInWorker(srcCanvas, dstW, dstH, kernel, progressCb, useGPU = true) {
+  return new Promise(async (resolve, reject) => {
+    // Try GPU upscaler first if available and enabled
+    if (useGPU && gpuUpscaler && gpuUpscaler.backend !== 'cpu') {
+      try {
+        console.log('[Upscale] Using GPU backend:', gpuUpscaler.backend, '| kernel:', kernel, '| src:', srcCanvas.width, 'x', srcCanvas.height, '→ dst:', dstW, 'x', dstH);
+        const resultCanvas = await gpuUpscaler.upscale(srcCanvas, dstW, dstH, kernel, progressCb);
+        resolve(resultCanvas);
+        return;
+      } catch (gpuErr) {
+        console.warn('[Upscale] GPU upscale failed, falling back to CPU:', gpuErr);
+        // Fall through to CPU
+      }
+    }
+
+    // CPU fallback
+    initWorkerPool();
     resamplerCancelToken.cancelled = false;
 
     const ctx = srcCanvas.getContext('2d');
@@ -5245,35 +5409,86 @@ function upscaleInWorker(srcCanvas, dstW, dstH, kernel, progressCb){
     const floatData = new Float32Array(srcData.length);
     for(let i = 0; i < srcData.length; i++) floatData[i] = srcData[i];
 
-    worker.onmessage = function(e){
-      const msg = e.data;
-      if(msg.type === 'progress'){
-        if(progressCb) progressCb(msg.progress);
-      }else if(msg.type === 'done'){
-        const resultCanvas = document.createElement('canvas');
-        resultCanvas.width = msg.dstW;
-        resultCanvas.height = msg.dstH;
-        const resultCtx = resultCanvas.getContext('2d');
-        const imageData = new ImageData(new Uint8ClampedArray(msg.data), msg.dstW, msg.dstH);
-        resultCtx.putImageData(imageData, 0, 0);
-        resolve(resultCanvas);
-      }else if(msg.type === 'error'){
-        reject(new Error(msg.error));
-      }
-    };
+    console.log('[Upscale] Dispatching kernel (CPU):', kernel, '| src:', srcW, 'x', srcH, '→ dst:', dstW, 'x', dstH);
 
-    worker.postMessage({
-      srcData: floatData,
-      srcW, srcH,
-      dstW, dstH,
-      kernel,
-      cancelToken: resamplerCancelToken
-    }, [floatData.buffer]);
+    const task = { floatData, srcW, srcH, dstW, dstH, kernel, progressCb, resolve, reject };
+
+    const worker = getIdleWorker();
+    if (worker) {
+      runTaskOnWorker(worker, task);
+    } else {
+      workerQueue.push(task);
+    }
   });
 }
 
-function cancelUpscale(){
+function runTaskOnWorker(worker, task) {
+  worker.idle = false;
+  activeWorkers++;
+
+  const { floatData, srcW, srcH, dstW, dstH, kernel, progressCb, resolve, reject } = task;
+
+  worker.onmessage = function(e) {
+    const msg = e.data;
+    if (msg.type === 'progress') {
+      if (progressCb) progressCb(msg.progress);
+    } else if (msg.type === 'done') {
+      const resultCanvas = document.createElement('canvas');
+      resultCanvas.width = msg.dstW;
+      resultCanvas.height = msg.dstH;
+      const resultCtx = resultCanvas.getContext('2d');
+      const imageData = new ImageData(new Uint8ClampedArray(msg.data), msg.dstW, msg.dstH);
+      resultCtx.putImageData(imageData, 0, 0);
+      worker.idle = true;
+      activeWorkers--;
+      resolve(resultCanvas);
+      processQueue();
+    } else if (msg.type === 'error') {
+      worker.idle = true;
+      activeWorkers--;
+      console.error('[Upscale] Worker error:', msg.error);
+      reject(new Error(msg.error));
+      processQueue();
+    }
+  };
+
+  worker.postMessage({
+    srcData: floatData,
+    srcW, srcH,
+    dstW, dstH,
+    kernel,
+    cancelToken: resamplerCancelToken
+  }, [floatData.buffer]);
+}
+
+function processQueue() {
+  if (workerQueue.length === 0) return;
+  const worker = getIdleWorker();
+  if (!worker) return;
+
+  // Check memory limit before starting next task
+  const task = workerQueue[0]; // peek
+  if (task) {
+    const maxParallel = getMaxParallelWorkers(task.srcW, task.srcH, task.dstW, task.dstH);
+    if (activeWorkers >= maxParallel) {
+      return; // Wait for a worker to finish
+    }
+  }
+
+  const nextTask = workerQueue.shift();
+  runTaskOnWorker(worker, nextTask);
+}
+
+function cancelUpscale() {
   resamplerCancelToken.cancelled = true;
+  // Cancel all queued tasks
+  workerQueue.forEach(task => task.reject(new Error('Cancelled')));
+  workerQueue = [];
+}
+
+function terminateWorkerPool() {
+  resamplerWorkers.forEach(w => w.terminate());
+  resamplerWorkers = [];
 }
 
 function cancelTexUpscale(){
@@ -5284,6 +5499,236 @@ function cancelTexUpscale(){
   if(applyBtn) applyBtn.style.display = 'block';
   if(cancelBtn) cancelBtn.style.display = 'none';
   if(st) st.textContent = '✕ Upscale cancelled';
+}
+
+// Download all selected upscaled maps as ZIP
+async function downloadUpscaledMaps(){
+  if(!texCanvas){
+    alert("Upload texture terlebih dahulu sebelum download.");
+    return;
+  }
+  const upscaleOpts = window.texUpscale ? window.texUpscale.getOpts() : null;
+  if(!upscaleOpts || upscaleOpts.mode === 'off'){
+    alert("Pilih mode upscale terlebih dahulu (bukan 'Off').");
+    return;
+  }
+  if(!window.texOriginalImg) return;
+
+  const status = document.getElementById("tex-status");
+  status.textContent = "Upscaling maps for download...";
+
+  // Get target maps from UI
+  const targetsSelect = document.getElementById('tex-upscale-targets');
+  const targetMaps = targetsSelect ? targetsSelect.value : 'all';
+
+  // Calculate destination dimensions
+  const modeVal = document.getElementById('tex-upscale-mode').value;
+  const appliesVal = document.getElementById('tex-upscale-applies').value;
+  const snapVal = document.getElementById('tex-upscale-snap').value;
+  const srcW = window.texOriginalImg.width;
+  const srcH = window.texOriginalImg.height;
+  let dstW = srcW, dstH = srcH;
+
+  if(modeVal.startsWith('factor-')){
+    const factor = parseFloat(modeVal.replace('factor-','')) || 2;
+    dstW = srcW * factor; dstH = srcH * factor;
+  } else if(modeVal === 'factor-custom'){
+    const factor = parseFloat(document.getElementById('tex-upscale-factor-custom-val')?.value) || 1;
+    dstW = srcW * factor; dstH = srcH * factor;
+  } else if(modeVal.startsWith('pixels-')){
+    const targetPx = parseInt(modeVal.replace('pixels-',''));
+    if(appliesVal === 'long'){
+      if(srcW >= srcH){ dstW = targetPx; dstH = Math.round(srcH * targetPx / srcW); }
+      else { dstH = targetPx; dstW = Math.round(srcW * targetPx / srcH); }
+    } else {
+      if(srcW <= srcH){ dstW = targetPx; dstH = Math.round(srcH * targetPx / srcW); }
+      else { dstH = targetPx; dstW = Math.round(srcW * targetPx / srcH); }
+    }
+  } else if(modeVal === 'custom'){
+    dstW = parseInt(document.getElementById('tex-upscale-custom-w')?.value) || srcW;
+    dstH = parseInt(document.getElementById('tex-upscale-custom-h')?.value) || srcH;
+  }
+
+  // Apply snap
+  if(snapVal === 'mult4'){ dstW = Math.ceil(dstW/4)*4; dstH = Math.ceil(dstH/4)*4; }
+  else if(snapVal === 'pow2'){
+    dstW = 1 << Math.ceil(Math.log2(dstW));
+    dstH = 1 << Math.ceil(Math.log2(dstH));
+  }
+
+  // Cap at reasonable size
+  const MAX_DIM = 8192;
+  if(dstW > MAX_DIM || dstH > MAX_DIM){
+    const scale = Math.min(MAX_DIM/dstW, MAX_DIM/dstH);
+    dstW = Math.round(dstW * scale);
+    dstH = Math.round(dstH * scale);
+  }
+
+  const filter = document.getElementById('tex-upscale-filter').value;
+  const useGPU = document.getElementById('tex-upscale-gpu')?.checked !== false;
+
+  try {
+    // Upscale the selected maps (modifies canvases in place)
+    await upscaleSelectedMaps(targetMaps, dstW, dstH, filter, {
+      ...upscaleOpts,
+      useGPU,
+      progressCb: (p) => status.textContent = `Upscaling... ${Math.round(p*100)}%`
+    });
+
+    // Get the canvas IDs that were upscaled
+    const canvasIds = getTargetCanvasIds(targetMaps);
+
+    // Create ZIP from the updated canvases
+    const JSZip = window.JSZip;
+    if(!JSZip){
+      status.textContent = "JSZip not loaded";
+      return;
+    }
+    const zip = new JSZip();
+    for(const canvasId of canvasIds){
+      const canvas = document.getElementById(canvasId);
+      if(!canvas) continue;
+      const mapId = canvasId.replace('canvas-', '');
+      const blob = await new Promise(r => canvas.toBlob(r, "image/png"));
+      zip.file(texOriginalName + "_" + mapId + ".png", blob);
+    }
+    const content = await zip.generateAsync({type:"blob", compression:"DEFLATE", compressionOptions:{level:6}});
+    const a = Object.assign(document.createElement("a"),{
+      href: URL.createObjectURL(content),
+      download: texOriginalName + "_upscaled_" + dstW + "x" + dstH + ".zip"
+    });
+    a.click(); URL.revokeObjectURL(a.href);
+    status.textContent = "✓ Upscaled maps downloaded!";
+  } catch(e) {
+    console.error('[Download Upscaled] Error:', e);
+    status.textContent = "✕ Error: " + e.message;
+  }
+}
+
+// Download single upscaled map
+async function downloadSingleUpscaledMap(){
+  if(!texCanvas){
+    alert("Upload texture terlebih dahulu sebelum download.");
+    return;
+  }
+  const upscaleOpts = window.texUpscale ? window.texUpscale.getOpts() : null;
+  if(!upscaleOpts || upscaleOpts.mode === 'off'){
+    alert("Pilih mode upscale terlebih dahulu (bukan 'Off').");
+    return;
+  }
+  if(!window.texOriginalImg) return;
+
+  // Use the single map dropdown in upscale card
+  const singleSelect = document.getElementById("tex-upscale-single-map");
+  if(!singleSelect){
+    alert("Map dropdown not found.");
+    return;
+  }
+  const mapId = singleSelect.value;
+
+  const status = document.getElementById("tex-status");
+  status.textContent = `Upscaling ${mapId}...`;
+
+  // Calculate destination dimensions (same logic as above)
+  const modeVal = document.getElementById('tex-upscale-mode').value;
+  const appliesVal = document.getElementById('tex-upscale-applies').value;
+  const snapVal = document.getElementById('tex-upscale-snap').value;
+  const srcW = window.texOriginalImg.width;
+  const srcH = window.texOriginalImg.height;
+  let dstW = srcW, dstH = srcH;
+
+  if(modeVal.startsWith('factor-')){
+    const factor = parseFloat(modeVal.replace('factor-','')) || 2;
+    dstW = srcW * factor; dstH = srcH * factor;
+  } else if(modeVal === 'factor-custom'){
+    const factor = parseFloat(document.getElementById('tex-upscale-factor-custom-val')?.value) || 1;
+    dstW = srcW * factor; dstH = srcH * factor;
+  } else if(modeVal.startsWith('pixels-')){
+    const targetPx = parseInt(modeVal.replace('pixels-',''));
+    if(appliesVal === 'long'){
+      if(srcW >= srcH){ dstW = targetPx; dstH = Math.round(srcH * targetPx / srcW); }
+      else { dstH = targetPx; dstW = Math.round(srcW * targetPx / srcH); }
+    } else {
+      if(srcW <= srcH){ dstW = targetPx; dstH = Math.round(srcH * targetPx / srcW); }
+      else { dstH = targetPx; dstW = Math.round(srcW * targetPx / srcH); }
+    }
+  } else if(modeVal === 'custom'){
+    dstW = parseInt(document.getElementById('tex-upscale-custom-w')?.value) || srcW;
+    dstH = parseInt(document.getElementById('tex-upscale-custom-h')?.value) || srcH;
+  }
+
+  if(snapVal === 'mult4'){ dstW = Math.ceil(dstW/4)*4; dstH = Math.ceil(dstH/4)*4; }
+  else if(snapVal === 'pow2'){
+    dstW = 1 << Math.ceil(Math.log2(dstW));
+    dstH = 1 << Math.ceil(Math.log2(dstH));
+  }
+
+  const MAX_DIM = 8192;
+  if(dstW > MAX_DIM || dstH > MAX_DIM){
+    const scale = Math.min(MAX_DIM/dstW, MAX_DIM/dstH);
+    dstW = Math.round(dstW * scale);
+    dstH = Math.round(dstH * scale);
+  }
+
+  const filter = document.getElementById('tex-upscale-filter').value;
+  const useGPU = document.getElementById('tex-upscale-gpu')?.checked !== false;
+
+  try {
+    // Upscale just this one map (modifies canvas in place)
+    await upscaleSelectedMaps(mapId, dstW, dstH, filter, {
+      ...upscaleOpts,
+      useGPU,
+      progressCb: (p) => status.textContent = `Upscaling ${mapId}... ${Math.round(p*100)}%`
+    });
+
+    // Get the upscaled canvas from DOM
+    const canvas = document.getElementById('canvas-' + mapId);
+    if(!canvas){
+      throw new Error("Canvas not found for map: " + mapId);
+    }
+    canvas.toBlob(blob => {
+      const a = Object.assign(document.createElement("a"),{
+        href: URL.createObjectURL(blob),
+        download: texOriginalName + "_" + mapId + "_upscaled_" + dstW + "x" + dstH + ".png"
+      });
+      a.click(); URL.revokeObjectURL(a.href);
+      status.textContent = `✓ ${mapId} upscaled (${dstW}x${dstH}) downloaded!`;
+    }, "image/png");
+  } catch(e) {
+    console.error('[Download Single Upscaled] Error:', e);
+    status.textContent = "✕ Error: " + e.message;
+  }
+}
+
+// Download all maps as ZIP (original resolution, no upscale)
+async function downloadAllMapsZip(){
+  if(!texCanvas){
+    alert("Upload texture terlebih dahulu sebelum download.");
+    return;
+  }
+  const status = document.getElementById("tex-status");
+  status.textContent = "Generating ZIP...";
+
+  const JSZip = window.JSZip;
+  if(!JSZip){
+    status.textContent = "JSZip not loaded";
+    return;
+  }
+  const zip = new JSZip();
+  const ids = ["albedo","normal","roughness","ao","emissive","curvature","specular","bump","metallic","alpha"];
+  for(const id of ids){
+    const c = document.getElementById("canvas-"+id);
+    if(!c) continue;
+    const blob = await new Promise(r=>c.toBlob(r,"image/png"));
+    zip.file(texOriginalName+"_"+id+".png", blob);
+  }
+  const content = await zip.generateAsync({type:"blob", compression:"DEFLATE", compressionOptions:{level:6}});
+  const a = Object.assign(document.createElement("a"),{
+    href: URL.createObjectURL(content),
+    download: texOriginalName+"_maps.zip"
+  });
+  a.click(); URL.revokeObjectURL(a.href);
+  status.textContent = "✓ All maps downloaded!";
 }
 
 function loadTexture(event){
@@ -5330,6 +5775,11 @@ async function finishLoadTexture(img, url){
     finalH = size.h;
   }
 
+  // Check if we should upscale source (all maps) or specific maps
+  const targetMaps = upscaleOpts?.targetMaps || 'all';
+  const upscaleSource = targetMaps === 'all';
+  const doUpscale = upscaleOpts && (finalW !== img.width || finalH !== img.height);
+
   let texCanvasResult;
 
   // UI elements for cancel button
@@ -5337,14 +5787,12 @@ async function finishLoadTexture(img, url){
   const cancelBtn = document.getElementById('tex-upscale-cancel');
   const st = document.getElementById("tex-status");
 
-  if(upscaleOpts && (finalW !== img.width || finalH !== img.height)){
-    // Upscale using Web Worker
+  if(upscaleSource && doUpscale){
+    // Upscale source (all maps) - current behavior
     st.innerHTML = '<div class="tex-loading-wrap"><div class="tex-spinner"></div><div class="tex-loading-text"><span data-t-id="Upscaling texture..." data-t-en="Upscaling texture...">Upscaling texture...</span></div></div>';
-    // Show cancel button, hide apply button
     if(applyBtn) applyBtn.style.display = 'none';
     if(cancelBtn) cancelBtn.style.display = 'block';
 
-    // Create temporary canvas with source image
     const srcCanvas = document.createElement('canvas');
     srcCanvas.width = img.width;
     srcCanvas.height = img.height;
@@ -5355,10 +5803,9 @@ async function finishLoadTexture(img, url){
       texCanvasResult = await upscaleInWorker(srcCanvas, finalW, finalH, upscaleOpts.filter || 'lanczos3', (progress) => {
         const pct = Math.round(progress * 50);
         st.innerHTML = '<div class="tex-loading-wrap"><div class="tex-spinner"></div><div class="tex-loading-text">Upscaling: ' + pct + '%</div></div>';
-      });
+      }, upscaleOpts.useGPU);
     }catch(err){
-      // Fallback to canvas drawImage
-      console.warn('Worker upscale failed, falling back:', err);
+      console.warn('⚠️ Worker upscale failed, falling back to browser scaling:', err);
       texCanvasResult = document.createElement('canvas');
       texCanvasResult.width = finalW;
       texCanvasResult.height = finalH;
@@ -5367,14 +5814,13 @@ async function finishLoadTexture(img, url){
       ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(img, 0, 0, finalW, finalH);
     }
-    // Hide cancel button, show apply button (after upscale completes or fails)
     if(applyBtn) applyBtn.style.display = 'block';
     if(cancelBtn) cancelBtn.style.display = 'none';
   }else{
-    // No upscaling needed
+    // No source upscaling - use original resolution
     texCanvasResult = document.createElement('canvas');
-    texCanvasResult.width = finalW;
-    texCanvasResult.height = finalH;
+    texCanvasResult.width = img.width;
+    texCanvasResult.height = img.height;
     const ctx = texCanvasResult.getContext('2d');
     ctx.drawImage(img, 0, 0);
   }
@@ -5382,13 +5828,123 @@ async function finishLoadTexture(img, url){
   texCanvas = texCanvasResult;
   URL.revokeObjectURL(url);
 
-  st.innerHTML = '<div class="tex-loading-wrap"><div class="tex-spinner"></div><div class="tex-loading-text">Generating 10 texture maps ('+finalW+'x'+finalH+')... Mohon tunggu, jangan tutup halaman.</div></div>';
+  st.innerHTML = '<div class="tex-loading-wrap"><div class="tex-spinner"></div><div class="tex-loading-text">Generating 10 texture maps ('+texCanvas.width+'x'+texCanvas.height+')... Mohon tunggu, jangan tutup halaman.</div></div>';
 
   setTimeout(() => {
     generateMaps(texCanvas);
     document.getElementById("tex-result").style.display = "block";
-    st.textContent = "✓ Texture loaded: "+finalW+"x"+finalH + (upscaleOpts ? " (upscaled from "+img.width+"x"+img.height+")" : "");
+
+    // If specific maps need upscaling, do it after generation
+    if(!upscaleSource && doUpscale){
+      upscaleSelectedMaps(targetMaps, finalW, finalH, upscaleOpts.filter || 'lanczos3', upscaleOpts);
+    } else {
+      st.textContent = "✓ Texture loaded: "+texCanvas.width+"x"+texCanvas.height + (upscaleOpts ? " (upscaled from "+img.width+"x"+img.height+")" : "");
+    }
   }, 50);
+}
+
+// Upscale specific maps after generation (CONTROLLED PARALLEL)
+async function upscaleSelectedMaps(targetMaps, dstW, dstH, filter, upscaleOpts = {}){
+  const st = document.getElementById("tex-status");
+  const applyBtn = document.getElementById('tex-upscale-apply');
+  const cancelBtn = document.getElementById('tex-upscale-cancel');
+
+  const chainFilter = upscaleOpts.chainFilter;
+  const filter2 = upscaleOpts.filter2;
+  const totalPasses = chainFilter && filter2 !== 'none' ? 2 : 1;
+
+  st.innerHTML = '<div class="tex-loading-wrap"><div class="tex-spinner"></div><div class="tex-loading-text"><span data-t-id="Upscaling selected maps..." data-t-en="Upscaling selected maps...">Upscaling selected maps...</span></div></div>';
+  if(applyBtn) applyBtn.style.display = 'none';
+  if(cancelBtn) cancelBtn.style.display = 'block';
+
+  // Determine which canvases to upscale
+  const canvasIds = getTargetCanvasIds(targetMaps);
+  if (canvasIds.length === 0) {
+    if(applyBtn) applyBtn.style.display = 'block';
+    if(cancelBtn) cancelBtn.style.display = 'none';
+    st.textContent = "✓ Texture loaded: "+dstW+"x"+dstH+" (no maps to upscale)";
+    return;
+  }
+
+  // Use first canvas to estimate memory and determine concurrency
+  const firstCanvas = document.getElementById(canvasIds[0]);
+  const srcW = firstCanvas ? firstCanvas.width : dstW;
+  const srcH = firstCanvas ? firstCanvas.height : dstH;
+  const maxConcurrent = getMaxParallelWorkers(srcW, srcH, dstW, dstH);
+
+  let completed = 0;
+  const totalMaps = canvasIds.length * totalPasses;
+  let running = 0;
+  let index = 0;
+
+  // Process maps with controlled concurrency
+  async function processNext(pass = 1) {
+    const currentFilter = pass === 1 ? filter : filter2;
+    const passLabel = totalPasses > 1 ? ' (pass ' + pass + '/' + totalPasses + ')' : '';
+
+    while (index < canvasIds.length && running < maxConcurrent) {
+      const canvasId = canvasIds[index++];
+      const canvas = document.getElementById(canvasId);
+      if(!canvas) continue;
+
+      running++;
+      const srcCanvas = document.createElement('canvas');
+      srcCanvas.width = canvas.width;
+      srcCanvas.height = canvas.height;
+      const srcCtx = srcCanvas.getContext('2d');
+      srcCtx.drawImage(canvas, 0, 0);
+
+      try {
+        const upscaledCanvas = await upscaleInWorker(srcCanvas, dstW, dstH, currentFilter, (progress) => {
+          const pct = Math.round(((completed + progress) / totalMaps) * 100);
+          st.innerHTML = '<div class="tex-loading-wrap"><div class="tex-spinner"></div><div class="tex-loading-text">Upscaling ' + canvasId.replace('canvas-','').toUpperCase() + passLabel + '... ' + pct + '%</div></div>';
+        }, upscaleOpts.useGPU !== false);
+        canvas.width = upscaledCanvas.width;
+        canvas.height = upscaledCanvas.height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(upscaledCanvas, 0, 0);
+      } catch (err) {
+        console.warn('⚠️ Failed to upscale ' + canvasId + passLabel + ':', err);
+      } finally {
+        completed++;
+        running--;
+        // Process next in queue
+        if (index < canvasIds.length) {
+          await processNext(pass);
+        }
+      }
+    }
+
+    // If this pass is done and there's a second pass, start it
+    if (pass === 1 && totalPasses > 1) {
+      index = 0;
+      await processNext(2);
+    }
+  }
+
+  // Start initial batch
+  await processNext();
+
+  // Wait for all to complete
+  while (completed < totalMaps) {
+    await new Promise(r => setTimeout(r, 50));
+  }
+
+  if(applyBtn) applyBtn.style.display = 'block';
+  if(cancelBtn) cancelBtn.style.display = 'none';
+
+  st.textContent = "✓ Texture loaded: "+dstW+"x"+dstH+" (selected maps upscaled)";
+}
+
+function getTargetCanvasIds(targetMaps){
+  const map = {
+    'albedo': ['canvas-albedo'],
+    'normal': ['canvas-normal'],
+    'albedo-normal': ['canvas-albedo', 'canvas-normal'],
+    'color': ['canvas-albedo', 'canvas-emissive', 'canvas-specular'],
+    'data': ['canvas-normal', 'canvas-roughness', 'canvas-ao', 'canvas-curvature', 'canvas-bump', 'canvas-metallic', 'canvas-alpha']
+  };
+  return map[targetMaps] || [];
 }
 function cancelTexWarn(){
   document.getElementById("texwarn-overlay").style.display = "none";
@@ -5441,6 +5997,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const upscaleCustomH = document.getElementById('tex-upscale-custom-h');
   const upscaleLock = document.getElementById('tex-upscale-lock');
   const upscaleFilter = document.getElementById('tex-upscale-filter');
+  const upscaleTargets = document.getElementById('tex-upscale-targets');
   const upscaleSnap = document.getElementById('tex-upscale-snap');
   const upscalePreset = document.getElementById('tex-upscale-preset');
   const upscaleEwa = document.getElementById('tex-upscale-ewa');
@@ -5461,6 +6018,19 @@ document.addEventListener("DOMContentLoaded", () => {
     upscaleAuto.addEventListener('change', function(){
       localStorage.setItem('tex_upscale_auto', upscaleAuto.checked.toString());
     });
+  }
+
+  // Chain filter checkbox
+  const upscaleChain = document.getElementById('tex-upscale-chain');
+  const upscaleChainRow = document.getElementById('tex-upscale-chain-row');
+  const upscaleFilter2Wrap = document.getElementById('tex-upscale-filter2-wrap');
+  if(upscaleChain && upscaleChainRow && upscaleFilter2Wrap){
+    upscaleChain.addEventListener('change', function(){
+      const show = upscaleChain.checked;
+      upscaleFilter2Wrap.style.display = show ? 'block' : 'none';
+    });
+    // Initially hide only the second filter wrapper
+    upscaleFilter2Wrap.style.display = 'none';
   }
 
   function updateUpscalePreview(){
@@ -5706,7 +6276,8 @@ document.addEventListener("DOMContentLoaded", () => {
   upscaleLock.addEventListener('change', updateUpscalePreview);
   upscaleSnap.addEventListener('change', updateUpscalePreview);
   upscaleFilter.addEventListener('change', function(){
-    if(upscaleFilter.value === 'spline64-2xssaa' || upscaleFilter.value === 'ewa-spline64-2xssaa'){
+    const val = upscaleFilter.value;
+    if(val === 'spline64-2xssaa' || val === 'ewa-spline64-2xssaa' || val.endsWith('-2xssaa')){
       showSpline64Warning();
     }
     // When user manually changes filter, switch preset to Custom
@@ -5752,10 +6323,18 @@ document.addEventListener("DOMContentLoaded", () => {
   // Filter presets - applies filter, EWA, and snap settings
   const PRESETS = {
     photo: { filter: 'robidouxsharp', ewa: false, snap: 'none' },
+    photo_sharp: { filter: 'lanczos3', ewa: false, snap: 'none' },
+    photo_ewa: { filter: 'ewa-robidouxsharp', ewa: true, snap: 'none' },
     pixelart: { filter: 'nearest', ewa: false, snap: 'none' },
     lineart: { filter: 'catmullrom', ewa: true, snap: 'none' },
+    lineart_sharp: { filter: 'lanczos3', ewa: true, snap: 'none' },
     normal: { filter: 'spline64-2xssaa', ewa: false, snap: 'none' },
-    rotated: { filter: 'ewa-lanczos3', ewa: true, snap: 'none' }
+    normal_fast: { filter: 'spline64', ewa: false, snap: 'none' },
+    rotated: { filter: 'ewa-lanczos3', ewa: true, snap: 'none' },
+    rotated_sharp: { filter: 'ewa-jinc', ewa: true, snap: 'none' },
+    max_quality: { filter: 'ewa-spline64-2xssaa', ewa: true, snap: 'none' },
+    low_ringing: { filter: 'blackmanharris', ewa: false, snap: 'none' },
+    nohalo_preset: { filter: 'nohalo', ewa: false, snap: 'none' }
   };
 
   function applyPreset(){
@@ -5777,16 +6356,37 @@ document.addEventListener("DOMContentLoaded", () => {
       let filter = upscaleFilter.value;
       if(upscaleEwa.checked){
         const ewaMap = {
+          // Lanczos
+          'lanczos2': 'ewa-lanczos2',
           'lanczos3': 'ewa-lanczos3',
+          'lanczos4': 'ewa-lanczos4',
+          'lanczos5': 'ewa-lanczos5',
+          // Mitchell-Netravali
+          'hermite': 'ewa-hermite',
+          'catmullrom': 'ewa-catmullrom',
+          'mitchell': 'ewa-mitchell',
+          'robidoux': 'ewa-robidoux',
           'robidouxsharp': 'ewa-robidouxsharp',
-          'catmullrom': 'ewa-robidouxsharp', // Catmull-Rom doesn't have direct EWA, use RobidouxSharp
+          // Spline
+          'spline16': 'ewa-spline16',
+          'spline36': 'ewa-spline36',
           'spline64': 'ewa-spline64',
-          'spline64-2xssaa': 'ewa-spline64-2xssaa'
+          'spline64-2xssaa': 'ewa-spline64-2xssaa',
+          // Windowed Sinc
+          'hamming': 'ewa-hamming',
+          'blackmanharris': 'ewa-blackmanharris',
+          'kaiser': 'ewa-kaiser',
+          // EWA Jinc (already EWA)
+          'ewa-jinc': 'ewa-jinc',
+          'ewa-jinc-sharp': 'ewa-jinc-sharp'
         };
         filter = ewaMap[filter] || filter;
       }
 
-      let opts = { onlyUpscale: true, snap: upscaleSnap.value, filter: filter };
+      const useGPU = document.getElementById('tex-upscale-gpu')?.checked !== false; // default true
+      const chainFilter = document.getElementById('tex-upscale-chain')?.checked;
+      const filter2 = chainFilter ? document.getElementById('tex-upscale-filter2').value : 'none';
+      let opts = { onlyUpscale: true, snap: upscaleSnap.value, filter: filter, targetMaps: upscaleTargets.value, useGPU: useGPU, chainFilter: chainFilter, filter2: filter2 };
       if(modeVal === 'factor-custom'){
         opts.mode = 'factor';
         const factorCustomInput = document.getElementById('tex-upscale-factor-custom-val');
@@ -7367,6 +7967,20 @@ if ('serviceWorker' in navigator) {
     });
   }
 }
+</script>
+<script src="/upscale-gpu.js"></script>
+<script>
+// Initialize GPU upscaler on load
+let gpuUpscaler = null;
+async function initGPUUpscaler() {
+  if (typeof GPUUpscaler !== 'undefined') {
+    gpuUpscaler = new GPUUpscaler();
+    await gpuUpscaler.init();
+    console.log('[GPUUpscaler] Initialized with backend:', gpuUpscaler.backend);
+  }
+}
+// Initialize early
+initGPUUpscaler();
 </script>
 </body>
 </html>
