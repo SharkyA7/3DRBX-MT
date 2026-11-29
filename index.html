@@ -6242,6 +6242,7 @@ async function upscaleSelectedMaps(targetMaps, dstW, dstH, filter, upscaleOpts =
   // Use original map dimensions to estimate memory and determine concurrency
   const firstKey = canvasIds[0].replace('canvas-', '');
   const firstOriginalMap = texOriginalMaps[firstKey];
+  const firstCanvas = document.getElementById(canvasIds[0]);
   const srcW = firstOriginalMap ? firstOriginalMap.width : (firstCanvas ? firstCanvas.width : dstW);
   const srcH = firstOriginalMap ? firstOriginalMap.height : (firstCanvas ? firstCanvas.height : dstH);
   const maxConcurrent = getMaxParallelWorkers(srcW, srcH, dstW, dstH);
