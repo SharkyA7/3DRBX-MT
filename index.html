@@ -2770,7 +2770,26 @@ window.downloadModelOBJZip = async function(customStatusEl, customBtn){
 
     <div class="tl-item latest">
       <div class="tl-dot"></div>
-      <div class="tl-version">v3.2 <span class="tl-badge-new">LATEST</span></div>
+      <div class="tl-version">v3.3 <span class="tl-badge-new">LATEST</span></div>
+      <div class="tl-date"><span data-t-id="29 November 2026" data-t-en="November 29, 2026">29 November 2026</span></div>
+      <div class="tl-card">
+        <ul class="tl-changes">
+          <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="Upscale GPU transparent output — framebuffer status 0 (GL error) now falls back to CPU instead of producing transparent images" data-t-en="Upscale GPU transparent output — framebuffer status 0 (GL error) now falls back to CPU instead of producing transparent images">Upscale GPU transparent output — framebuffer status 0 (GL error) now falls back to CPU instead of producing transparent images</span></li>
+          <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="Upscaling before map generation blocked — Apply Upscale & Download now show 'Please generate maps first' instead of upscaling 1×1 transparent placeholders" data-t-en="Upscaling before map generation blocked — Apply Upscale & Download now show 'Please generate maps first' instead of upscaling 1×1 transparent placeholders">Upscaling before map generation blocked — Apply Upscale & Download now show 'Please generate maps first' instead of upscaling 1×1 transparent placeholders</span></li>
+          <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="Cancel button race condition fixed — progress callbacks no longer overwrite 'Upscale cancelled' status" data-t-en="Cancel button race condition fixed — progress callbacks no longer overwrite 'Upscale cancelled' status">Cancel button race condition fixed — progress callbacks no longer overwrite 'Upscale cancelled' status</span></li>
+          <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="Blackman-Harris window function centering bug fixed in JS, GLSL & WGSL shaders" data-t-en="Blackman-Harris window function centering bug fixed in JS, GLSL & WGSL shaders">Blackman-Harris window function centering bug fixed in JS, GLSL & WGSL shaders</span></li>
+          <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="Chain filter black stripes fixed — true two-pass separable convolution (horizontal + vertical)" data-t-en="Chain filter black stripes fixed — true two-pass separable convolution (horizontal + vertical)">Chain filter black stripes fixed — true two-pass separable convolution (horizontal + vertical)</span></li>
+          <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="Cumulative upscaling (zooming) fixed — texOriginalMaps storage reads from original on each Apply" data-t-en="Cumulative upscaling (zooming) fixed — texOriginalMaps storage reads from original on each Apply">Cumulative upscaling (zooming) fixed — texOriginalMaps storage reads from original on each Apply</span></li>
+          <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="Stale maps on new texture fixed — resetTextureState() clears canvases to 1×1" data-t-en="Stale maps on new texture fixed — resetTextureState() clears canvases to 1×1">Stale maps on new texture fixed — resetTextureState() clears canvases to 1×1</span></li>
+          <li><span class="tl-tag tag-new">NEW</span><span data-t-id="Auto-generate on import — Auto-upscale on Import checkbox triggers full pipeline (generate → upscale → preview)" data-t-en="Auto-generate on import — Auto-upscale on Import checkbox triggers full pipeline (generate → upscale → preview)">Auto-generate on import — Auto-upscale on Import checkbox triggers full pipeline (generate → upscale → preview)</span></li>
+          <li><span class="tl-tag tag-new">NEW</span><span data-t-id="Preserve selected map preview — grid remembers active map across imports/regenerations" data-t-en="Preserve selected map preview — grid remembers active map across imports/regenerations">Preserve selected map preview — grid remembers active map across imports/regenerations</span></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="tl-item">
+      <div class="tl-dot"></div>
+      <div class="tl-version">v3.2</div>
       <div class="tl-date"><span data-t-id="22 September 2026" data-t-en="September 22, 2026">22 September 2026</span></div>
       <div class="tl-card">
         <ul class="tl-changes">
@@ -6071,6 +6090,12 @@ function loadTexture(event){
 
     // Show upscale section for all textures (new UI)
     document.getElementById('tex-section-upscale').style.display = 'block';
+
+    // Auto-generate maps and upscale on import if "Auto-upscale on Import" is checked
+    const autoUpscaleEl = document.getElementById('tex-upscale-auto');
+    if (autoUpscaleEl && autoUpscaleEl.checked) {
+      generateTexMaps();
+    }
   };
   img.src = url;
 }
@@ -6287,6 +6312,8 @@ async function upscaleSelectedMaps(targetMaps, dstW, dstH, filter, upscaleOpts =
 
       try {
         const upscaledCanvas = await upscaleInWorker(srcCanvas, dstW, dstH, currentFilter, (progress) => {
+          // Don't update status if cancelled
+          if (signal?.aborted) return;
           const pct = Math.round(((completed + progress) / totalMaps) * 100);
           if (progressCb) {
             progressCb(pct / 100); // progressCb expects 0-1
@@ -7942,14 +7969,23 @@ function populateTexMapGrid() {
   // Update count
   document.getElementById('tex-maps-count').textContent = maps.length + '/10';
 
-  // Auto-select first map
-  const firstCard = grid.querySelector('.tex-map-card');
-  if (firstCard) {
-    firstCard.classList.add('selected');
-    const firstId = firstCard.querySelector('canvas').id.replace('-thumb', '');
-    const firstLabel = firstCard.querySelector('.tex-map-label').textContent.replace(/[⚡✓].*/, '').trim();
-    const firstKey = firstCard.dataset.mapKey;
-    selectTexPreviewNew(null, firstId, firstLabel, firstKey);
+  // Auto-select previously active map, or first available map
+  let targetCard = null;
+  if (typeof texActiveMap !== 'undefined' && texActiveMap) {
+    const activeCanvasId = TEX_MAP_KEYS[texActiveMap];
+    if (activeCanvasId) {
+      targetCard = grid.querySelector('.tex-map-card[data-map-key="' + texActiveMap + '"]');
+    }
+  }
+  if (!targetCard) {
+    targetCard = grid.querySelector('.tex-map-card');
+  }
+  if (targetCard) {
+    targetCard.classList.add('selected');
+    const targetId = targetCard.querySelector('canvas').id.replace('-thumb', '');
+    const targetLabel = targetCard.querySelector('.tex-map-label').textContent.replace(/[⚡✓].*/, '').trim();
+    const targetKey = targetCard.dataset.mapKey;
+    selectTexPreviewNew(null, targetId, targetLabel, targetKey);
   }
 }
 
@@ -8040,6 +8076,18 @@ function applyTexUpscale() {
   if (downloadBtn) downloadBtn.disabled = true;
   if (downloadZipBtn) downloadZipBtn.disabled = true;
   if (downloadSingleBtn) downloadSingleBtn.disabled = true;
+
+  // Check if maps have been generated before upscaling
+  const canvasIds = getTargetCanvasIds(upscaleOpts.targetMaps || 'all');
+  if (canvasIds.length === 0) {
+    setTexStatus('✕ No maps to upscale', 'error');
+    return Promise.reject(new Error('No maps to upscale'));
+  }
+  const firstCanvas = document.getElementById(canvasIds[0]);
+  if (firstCanvas && (firstCanvas.width !== window.texCanvas.width || firstCanvas.height !== window.texCanvas.height)) {
+    setTexStatus('✕ Please generate maps first before upscaling', 'error');
+    return Promise.reject(new Error('Maps not generated. Please click "GENERATE MAPS" first.'));
+  }
 
   // Get target maps from options
   const targetMaps = upscaleOpts.targetMaps || 'all';
