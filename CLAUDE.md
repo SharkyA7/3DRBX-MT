@@ -289,3 +289,8 @@ Next step: get a second RBXM with several MeshParts (catalog accessory or Studio
 - uv-checker.html and public/uv-checker.html are PAUSED. Do not edit them.
 - Before editing any file other than index.html and public/index.html, say which and why, and wait for my OK.
 - Don't install anything over 20 MB. Never print secrets.
+
+## Storage rules (phone is nearly full)
+- Never install or run Playwright/Puppeteer/Chromium or any browser download. Never create git worktrees or background agents.
+- Never clone repositories into /tmp (a Draco clone used 321 MB) or run ImageMagick on large images: it spilled two ~1 GB temp files into /tmp. If ImageMagick is truly needed, use images under 1024x1024 and set MAGICK_DISK_LIMIT=256MiB MAGICK_MEMORY_LIMIT=256MiB first.
+- Delete your own temp files when a task finishes. Ask me before any download over 20 MB.

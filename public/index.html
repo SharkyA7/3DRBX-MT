@@ -1448,6 +1448,7 @@ window.downloadModelOBJZip = async function(customStatusEl, customBtn){
       </div>
       <div class="status-box idle" id="av-status"><div class="dot"></div><span id="av-msg">Siap.</span></div>
       <div class="prog"><div class="prog-fill" id="av-prog"></div></div>
+      <div id="error-detail" style="display:none;margin-top:8px;padding:8px;background:rgba(255,0,0,.1);border:1px solid rgba(255,0,0,.3);border-radius:4px;font-size:9px;color:#ff8888"></div>
     </div>
 
     <div id="av-result" style="display:none">
@@ -1980,228 +1981,595 @@ window.downloadModelOBJZip = async function(customStatusEl, customBtn){
   <!-- ── API PANEL ── -->
   <!-- ── TEXTURE PANEL ── -->
   <div class="panel" id="panel-texture">
-    <div class="card">
-      <div class="label">🎨 TEXTURE MAP GENERATOR</div>
-      <p style="font-size:9px;color:var(--gray);margin-bottom:12px;line-height:1.8">Upload texture untuk generate Normal, Roughness, AO, dan Height map. Cocok untuk Nomad Sculpt dan Prisma 3D.</p>
-      <input type="file" id="tex-input" accept="image/*" onchange="loadTexture(event)" style="display:none">
-      <button class="btn" onclick="document.getElementById('tex-input').click()">📁 UPLOAD TEXTURE</button>
-      <div id="tex-status" style="margin-top:8px;font-size:9px;color:var(--gray)"></div>
+    <style>
+      /* Texture Generator New UI Styles */
+      .tex-layout { display: grid; grid-template-columns: 1fr; gap: 12px; }
+      @media (min-width: 900px) { .tex-layout { grid-template-columns: 320px 1fr; align-items: start; } }
 
-      <!-- Upscale Options -->
-      <div class="card" id="tex-upscale-card" style="margin-top:12px;display:none">
-        <div class="label">🔍 <span data-t-id="UPSCALE OPTIONS" data-t-en="UPSCALE OPTIONS">UPSCALE OPTIONS</span></div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
-          <div>
-            <label style="display:block;font-size:8px;color:var(--gray);margin-bottom:4px"><span data-t-id="Target" data-t-en="Target">Target</span></label>
-            <select id="tex-upscale-mode" style="width:100%;padding:6px 8px;font-size:9px;background:rgba(255,255,255,.05);border:1px solid var(--border);border-radius:4px;color:var(--white)">
-              <option value="off" data-t-id="Off" data-t-en="Off">Off</option>
-              <option value="factor-2" data-t-id="2x" data-t-en="2x">2x</option>
-              <option value="factor-3" data-t-id="3x" data-t-en="3x">3x</option>
-              <option value="factor-4" data-t-id="4x" data-t-en="4x">4x</option>
-              <option value="pixels-1080" data-t-id="1080 px" data-t-en="1080 px">1080 px</option>
-              <option value="pixels-1440" data-t-id="1440 px" data-t-en="1440 px">1440 px</option>
-              <option value="pixels-2048" data-t-id="2048 px" data-t-en="2048 px">2048 px</option>
-              <option value="pixels-4096" data-t-id="4096 px" data-t-en="4096 px">4096 px</option>
-              <option value="factor-custom" data-t-id="Custom multiple" data-t-en="Custom multiple">Custom ×</option>
-              <option value="custom" data-t-id="Custom" data-t-en="Custom">Custom</option>
-            </select>
+      .tex-section { background: var(--card-bg); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+      .tex-section-header { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; background: rgba(255,255,255,.03); border-bottom: 1px solid var(--border); cursor: pointer; user-select: none; }
+      .tex-section-header:hover { background: rgba(255,255,255,.05); }
+      .tex-section-title { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 13px; color: var(--white); }
+      .tex-section-title .icon { font-size: 16px; }
+      .tex-section-title .badge { font-size: 10px; padding: 2px 6px; background: var(--accent); color: #000; border-radius: 4px; font-weight: 700; }
+      .tex-section-toggle { font-size: 18px; color: var(--gray); transition: transform .2s; }
+      .tex-section.collapsed .tex-section-toggle { transform: rotate(-90deg); }
+      .tex-section-content { padding: 12px; display: grid; gap: 10px; }
+      .tex-section.collapsed .tex-section-content { display: none; }
+
+      .tex-upload-zone { border: 2px dashed var(--border); border-radius: 8px; padding: 24px; text-align: center; transition: all .2s; cursor: pointer; }
+      .tex-upload-zone:hover, .tex-upload-zone.drag { border-color: var(--accent); background: rgba(0,200,100,.08); }
+      .tex-upload-zone.has-file { border-style: solid; border-color: var(--accent); background: rgba(0,200,100,.12); }
+      .tex-upload-icon { font-size: 32px; margin-bottom: 8px; }
+      .tex-upload-text { font-size: 13px; color: var(--white); margin-bottom: 4px; }
+      .tex-upload-hint { font-size: 11px; color: var(--gray); }
+      .tex-file-info { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; padding: 8px 10px; background: rgba(255,255,255,.05); border-radius: 6px; font-size: 11px; }
+      .tex-file-name { color: var(--white); max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .tex-file-size { color: var(--gray); }
+      .tex-file-clear { background: none; border: none; color: var(--gray); cursor: pointer; padding: 4px; font-size: 14px; }
+      .tex-file-clear:hover { color: #ff4444; }
+
+      .tex-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+      @media (max-width: 1000px) { .tex-grid { grid-template-columns: repeat(3, 1fr); } }
+      @media (max-width: 600px) { .tex-grid { grid-template-columns: repeat(2, 1fr); } }
+
+      .tex-map-card { background: rgba(255,255,255,.03); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; cursor: pointer; transition: all .2s; }
+      .tex-map-card:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,.3); }
+      .tex-map-card.selected { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+      .tex-map-card.generating { opacity: 0.6; pointer-events: none; }
+      .tex-map-canvas-wrap { position: relative; background: #111; overflow: hidden; }
+      .tex-map-canvas { width: 100%; height: auto; display: block; }
+      /* Hero preview keeps image aspect ratio */
+      .tex-hero-box { aspect-ratio: auto; }
+      #canvas-hero-preview { width: 100%; height: auto; max-height: 60vh; object-fit: contain; display: block; }
+      .tex-map-overlay { position: absolute; inset: 0; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity .2s; }
+      .tex-map-card:hover .tex-map-overlay { opacity: 1; }
+      .tex-map-overlay span { font-size: 11px; color: var(--accent); font-weight: 600; padding: 4px 8px; background: rgba(0,0,0,.8); border-radius: 4px; }
+      .tex-map-label { padding: 8px; font-size: 11px; font-weight: 600; color: var(--white); text-align: center; background: rgba(255,255,255,.02); border-top: 1px solid var(--border); }
+      .tex-map-badge { display: inline-block; font-size: 9px; padding: 1px 5px; border-radius: 3px; margin-left: 4px; vertical-align: middle; }
+      .tex-map-badge.upscaled { background: var(--accent); color: #000; }
+      .tex-map-badge.pending { background: #ffaa00; color: #000; }
+
+      .tex-field { display: grid; gap: 4px; }
+      .tex-field label { font-size: 11px; color: var(--gray); font-weight: 500; }
+      .tex-field select, .tex-field input { padding: 8px 10px; font-size: 12px; background: rgba(255,255,255,.05); border: 1px solid var(--border); border-radius: 6px; color: var(--white); width: 100%; }
+      .tex-field select:focus, .tex-field input:focus { outline: none; border-color: var(--accent); }
+      .tex-field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+      .tex-field-row.single { grid-template-columns: 1fr; }
+
+      .tex-toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+      .tex-toggle-label { display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 12px; color: var(--white); flex: 1; }
+      .tex-toggle-label input { accent-color: var(--accent); width: 16px; height: 16px; }
+
+      .tex-btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+      .tex-btn { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 10px; font-size: 12px; font-weight: 600; border: none; border-radius: 6px; cursor: pointer; transition: all .2s; }
+      .tex-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+      .tex-btn.primary { background: linear-gradient(135deg, var(--accent), #00b36b); color: #000; }
+      .tex-btn.primary:hover:not(:disabled) { filter: brightness(1.1); }
+      .tex-btn.secondary { background: linear-gradient(135deg, #333, #222); color: var(--white); border: 1px solid var(--border); }
+      .tex-btn.secondary:hover:not(:disabled) { border-color: var(--accent); }
+      .tex-btn.danger { background: linear-gradient(135deg, #cc3333, #aa2222); color: #fff; }
+      .tex-btn.purple { background: linear-gradient(135deg, #7c3aed, #4f46e5); color: #fff; }
+      .tex-btn.green { background: linear-gradient(135deg, #1a4, #0a3); color: #fff; }
+      .tex-btn.amber { background: linear-gradient(135deg, #4a2, #3a1); color: #fff; }
+
+      .tex-advanced-toggle { display: flex; align-items: center; justify-content: space-between; padding: 8px 0; border-top: 1px solid var(--border); margin-top: 4px; cursor: pointer; }
+      .tex-advanced-toggle:hover { color: var(--accent); }
+      .tex-advanced-toggle span { font-size: 12px; font-weight: 500; color: var(--white); }
+      .tex-advanced-toggle .chevron { font-size: 14px; color: var(--gray); transition: transform .2s; }
+      .tex-advanced-toggle.open .chevron { transform: rotate(180deg); }
+      .tex-advanced-content { display: none; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); animation: slideDown .2s ease; }
+      .tex-advanced-content.open { display: block; }
+      @keyframes slideDown { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+
+      .tex-preview-panel { position: sticky; top: 12px; }
+      .tex-preview-hero { background: #0a0a0a; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+      .tex-preview-canvas { width: 100%; aspect-ratio: 1; display: block; background: #111; }
+      /* Source preview keeps image aspect ratio */
+      #tex-source-canvas.tex-preview-canvas { aspect-ratio: auto; height: auto; max-height: 60vh; object-fit: contain; }
+      .tex-preview-placeholder { display: flex; align-items: center; justify-content: center; height: 100%; min-height: 300px; color: var(--gray); font-size: 13px; text-align: center; padding: 20px; }
+      .tex-preview-info { padding: 12px; border-top: 1px solid var(--border); font-size: 11px; color: var(--gray); display: grid; gap: 4px; }
+      .tex-preview-info-row { display: flex; justify-content: space-between; }
+      .tex-preview-info-label { color: var(--gray); }
+      .tex-preview-info-value { color: var(--white); font-weight: 500; }
+
+      .tex-bake-section { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border); }
+      .tex-bake-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+      .tex-bake-title { font-size: 12px; font-weight: 700; color: #a78bfa; letter-spacing: 0.5px; }
+      .tex-bake-desc { font-size: 11px; color: var(--gray); line-height: 1.6; margin-bottom: 10px; }
+      .tex-bake-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+      @media (max-width: 700px) { .tex-bake-grid { grid-template-columns: repeat(2, 1fr); } }
+      .tex-bake-grid-4 { grid-template-columns: repeat(4, 1fr); }
+      @media (max-width: 700px) { .tex-bake-grid-4 { grid-template-columns: repeat(2, 1fr); } }
+      .tex-bake-item { background: rgba(124,58,237,.08); border: 1px solid rgba(124,58,237,.3); border-radius: 6px; overflow: hidden; }
+      .tex-bake-label { padding: 6px 8px; font-size: 10px; color: var(--gray); background: rgba(124,58,237,.15); text-align: center; }
+      .tex-bake-canvas { width: 100%; aspect-ratio: 1; display: block; background: #111; }
+
+      .tex-status-bar { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: rgba(255,255,255,.03); border: 1px solid var(--border); border-radius: 6px; font-size: 11px; color: var(--gray); min-height: 36px; }
+      .tex-status-bar .spinner { width: 14px; height: 14px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 1s linear infinite; }
+      @keyframes spin { to { transform: rotate(360deg); } }
+      .tex-status-text { flex: 1; }
+
+      /* Responsive: stack on mobile */
+      @media (max-width: 900px) {
+        .tex-preview-panel { position: static; }
+        .tex-section.collapsed .tex-section-content { display: grid; } /* Keep open on mobile by default */
+      }
+    </style>
+
+    <div class="tex-layout">
+      <!-- LEFT: Controls -->
+      <div class="tex-controls">
+        <!-- 1. UPLOAD -->
+        <div class="tex-section" id="tex-section-upload">
+          <div class="tex-section-header" onclick="toggleTexSection('upload')">
+            <div class="tex-section-title"><span class="icon">📁</span><span data-t-id="UPLOAD TEXTURE" data-t-en="UPLOAD TEXTURE">UPLOAD TEXTURE</span></div>
+            <span class="tex-section-toggle">▼</span>
           </div>
-          <div>
-            <label style="display:block;font-size:8px;color:var(--gray);margin-bottom:4px"><span data-t-id="Applies to" data-t-en="Applies to">Applies to</span></label>
-            <select id="tex-upscale-applies" style="width:100%;padding:6px 8px;font-size:9px;background:rgba(255,255,255,.05);border:1px solid var(--border);border-radius:4px;color:var(--white)">
-              <option value="long" data-t-id="Long side" data-t-en="Long side">Long side</option>
-              <option value="short" data-t-id="Short side" data-t-en="Short side">Short side</option>
-            </select>
+          <div class="tex-section-content">
+            <input type="file" id="tex-input" accept="image/*" onchange="loadTexture(event)" style="display:none">
+            <!-- Hidden canvases for map generation (referenced by generateMaps, download functions, etc.) -->
+            <canvas id="canvas-albedo" style="display:none"></canvas>
+            <canvas id="canvas-normal" style="display:none"></canvas>
+            <canvas id="canvas-roughness" style="display:none"></canvas>
+            <canvas id="canvas-ao" style="display:none"></canvas>
+            <canvas id="canvas-emissive" style="display:none"></canvas>
+            <canvas id="canvas-curvature" style="display:none"></canvas>
+            <canvas id="canvas-specular" style="display:none"></canvas>
+            <canvas id="canvas-bump" style="display:none"></canvas>
+            <canvas id="canvas-metallic" style="display:none"></canvas>
+            <canvas id="canvas-alpha" style="display:none"></canvas>
+            <div class="tex-upload-zone" id="tex-upload-zone" onclick="document.getElementById('tex-input').click()">
+              <div class="tex-upload-icon">📤</div>
+              <div class="tex-upload-text" data-t-id="Drag & drop or click to upload" data-t-en="Drag & drop or click to upload">Drag & drop or click to upload</div>
+              <div class="tex-upload-hint" data-t-id="PNG, JPG, WebP up to 4096x4096" data-t-en="PNG, JPG, WebP up to 4096x4096">PNG, JPG, WebP up to 4096×4096</div>
+              <div class="tex-file-info" id="tex-file-info" style="display:none">
+                <span class="tex-file-name" id="tex-file-name"></span>
+                <span class="tex-file-size" id="tex-file-size"></span>
+                <button class="tex-file-clear" onclick="event.stopPropagation(); clearTexture()" aria-label="Clear">✕</button>
+              </div>
+            </div>
+            <div class="tex-field tex-field-row single">
+              <label><span data-t-id="Generate Maps" data-t-en="Generate Maps">Generate Maps</span></label>
+              <select id="tex-gen-mode">
+                <option value="all" data-t-id="All Maps (10)" data-t-en="All Maps (10)">All Maps (10)</option>
+                <option value="pbr" data-t-id="PBR Set (Albedo, Normal, Roughness, AO, Metallic)" data-t-en="PBR Set (Albedo, Normal, Roughness, AO, Metallic)">PBR Set (5 maps)</option>
+                <option value="basic" data-t-id="Basic (Albedo, Normal, Roughness)" data-t-en="Basic (Albedo, Normal, Roughness)">Basic (3 maps)</option>
+                <option value="custom" data-t-id="Custom Selection" data-t-en="Custom Selection">Custom Selection</option>
+              </select>
+            </div>
+            <div class="tex-btn-row">
+              <button class="tex-btn primary" id="tex-btn-generate" onclick="generateTexMaps()" style="grid-column: 1 / -1;" disabled>
+                <span>⚙</span> <span data-t-id="GENERATE MAPS" data-t-en="GENERATE MAPS">GENERATE MAPS</span>
+              </button>
+            </div>
+            <!-- Main visible status bar -->
+            <div class="tex-status-bar" id="tex-main-status" style="display:none">
+              <div class="tex-status-text" id="tex-main-status-text"></div>
+            </div>
           </div>
         </div>
-        <div id="tex-upscale-custom" style="display:none;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end;margin-bottom:8px">
-          <div>
-            <label style="display:block;font-size:8px;color:var(--gray);margin-bottom:4px"><span data-t-id="Width" data-t-en="Width">Width</span></label>
-            <input type="number" id="tex-upscale-custom-w" min="1" max="4096" style="width:100%;padding:6px 8px;font-size:9px;background:rgba(255,255,255,.05);border:1px solid var(--border);border-radius:4px;color:var(--white)">
+
+        <!-- 2. UPSCALE (Optional) -->
+        <div class="tex-section" id="tex-section-upscale" style="display:none">
+          <div class="tex-section-header" onclick="toggleTexSection('upscale')">
+            <div class="tex-section-title"><span class="icon">🔍</span><span data-t-id="UPSCALE" data-t-en="UPSCALE">UPSCALE</span><span class="badge" data-t-id="OPTIONAL" data-t-en="OPTIONAL">OPTIONAL</span></div>
+            <span class="tex-section-toggle">▼</span>
           </div>
-          <div>
-            <label style="display:block;font-size:8px;color:var(--gray);margin-bottom:4px"><span data-t-id="Height" data-t-en="Height">Height</option>
-            <input type="number" id="tex-upscale-custom-h" min="1" max="4096" style="width:100%;padding:6px 8px;font-size:9px;background:rgba(255,255,255,.05);border:1px solid var(--border);border-radius:4px;color:var(--white)">
+          <div class="tex-section-content">
+            <!-- Hidden mirror elements for old code compatibility -->
+            <select id="tex-upscale-mode" style="display:none"><option value="off">Off</option><option value="factor-2">2x</option><option value="factor-3">3x</option><option value="factor-4">4x</option><option value="custom">Custom</option></select>
+            <select id="tex-upscale-applies" style="display:none"><option value="long">Long Side</option><option value="short">Short Side</option><option value="width">Width</option><option value="height">Height</option></select>
+            <div id="tex-upscale-custom" style="display:none"></div>
+            <input type="number" id="tex-upscale-factor-custom-val" style="display:none" value="1" step="0.1" min="0.1" max="10">
+            <input type="checkbox" id="tex-upscale-lock" style="display:none" checked>
+            <div id="tex-upscale-preview" style="display:none"></div>
+            <div id="tex-upscale-card" style="display:none"></div>
+            <div id="tex-status" style="display:none"></div>
+            <div id="tex-result" style="display:none"></div>
+
+            <!-- Simple Mode (default) -->
+            <div class="tex-field">
+              <label><span data-t-id="Simple Mode" data-t-en="Simple Mode">Simple Mode</span></label>
+              <select id="tex-upscale-simple">
+                <option value="off" data-t-id="Off" data-t-en="Off">Off (no upscale)</option>
+                <option value="2x" data-t-id="2x" data-t-en="2x">2x</option>
+                <option value="3x" data-t-id="3x" data-t-en="3x">3x</option>
+                <option value="4x" data-t-id="4x" data-t-en="4x">4x</option>
+                <option value="custom" data-t-id="Custom Size" data-t-en="Custom Size">Custom Size</option>
+              </select>
+            </div>
+            <div id="tex-upscale-custom-simple" style="display:none" class="tex-field-row">
+              <div class="tex-field"><label><span data-t-id="Width" data-t-en="Width">Width</span></label><input type="number" id="tex-upscale-custom-w" min="1" max="8192" value="2048"></div>
+              <div class="tex-field"><label><span data-t-id="Height" data-t-en="Height">Height</span></label><input type="number" id="tex-upscale-custom-h" min="1" max="8192" value="2048"></div>
+            </div>
+            <div class="tex-field tex-field-row">
+              <div class="tex-field"><label><span data-t-id="Target Maps" data-t-en="Target Maps">Target Maps</span></label>
+                <select id="tex-upscale-targets">
+                  <option value="all" data-t-id="All Maps" data-t-en="All Maps">All Maps</option>
+                  <option value="albedo" data-t-id="Albedo Only" data-t-en="Albedo Only">Albedo Only</option>
+                  <option value="normal" data-t-id="Normal Only" data-t-en="Normal Only">Normal Only</option>
+                  <option value="albedo-normal" data-t-id="Albedo + Normal" data-t-en="Albedo + Normal">Albedo + Normal</option>
+                  <option value="color" data-t-id="Color Maps" data-t-en="Color Maps">Color Maps</option>
+                  <option value="data" data-t-id="Data Maps" data-t-en="Data Maps">Data Maps</option>
+                </select>
+              </div>
+              <div class="tex-field"><label><span data-t-id="Snap To" data-t-en="Snap To">Snap To</span></label>
+                <select id="tex-upscale-snap">
+                  <option value="none" data-t-id="None" data-t-en="None">None</option>
+                  <option value="mult4" data-t-id="Multiple of 4" data-t-en="Multiple of 4">Multiple of 4</option>
+                  <option value="pow2" data-t-id="Power of Two" data-t-en="Power of Two">Power of Two</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Advanced Toggle -->
+            <div class="tex-advanced-toggle" id="tex-advanced-toggle">
+              <span data-t-id="Advanced Settings" data-t-en="Advanced Settings">Advanced Settings</span>
+              <span class="chevron">▼</span>
+            </div>
+            <div class="tex-advanced-content" id="tex-advanced-content">
+              <div class="tex-field"><label><span data-t-id="Filter" data-t-en="Filter">Filter</span></label>
+                <select id="tex-upscale-filter">
+                  <optgroup label="—— Lanczos (windowed sinc) ——">
+                    <option value="lanczos2" data-t-id="Lanczos2 (2-lobe, faster)" data-t-en="Lanczos2 (2-lobe, faster)">Lanczos2</option>
+                    <option value="lanczos3" data-t-id="Lanczos3 (3-lobe, sharp, photos)" data-t-en="Lanczos3 (3-lobe, sharp, photos)">Lanczos3</option>
+                    <option value="lanczos4" data-t-id="Lanczos4 (4-lobe, sharper)" data-t-en="Lanczos4 (4-lobe, sharper)">Lanczos4</option>
+                    <option value="lanczos5" data-t-id="Lanczos5 (5-lobe, max sharpness)" data-t-en="Lanczos5 (5-lobe, max sharpness)">Lanczos5</option>
+                  </optgroup>
+                  <optgroup label="—— Mitchell-Netravali ——">
+                    <option value="hermite" data-t-id="Hermite (B=0 C=0, cubic spline)" data-t-en="Hermite (B=0 C=0, cubic spline)">Hermite</option>
+                    <option value="catmullrom" data-t-id="Catmull-Rom (B=0 C=0.5, sharp)" data-t-en="Catmull-Rom (B=0 C=0.5, sharp)">Catmull-Rom</option>
+                    <option value="mitchell" data-t-id="Mitchell (B=1/3 C=1/3, balanced)" data-t-en="Mitchell (B=1/3 C=1/3, balanced)">Mitchell</option>
+                    <option value="robidoux" data-t-id="Robidoux (minimal error, soft)" data-t-en="Robidoux (minimal error, soft)">Robidoux</option>
+                    <option value="robidouxsharp" data-t-id="RobidouxSharp (IM default, balanced)" data-t-en="RobidouxSharp (IM default, balanced)">RobidouxSharp</option>
+                  </optgroup>
+                  <optgroup label="—— B-Spline ——">
+                    <option value="spline16" data-t-id="Spline16 (2-lobe B-spline)" data-t-en="Spline16 (2-lobe B-spline)">Spline16</option>
+                    <option value="spline36" data-t-id="Spline36 (3-lobe B-spline)" data-t-en="Spline36 (3-lobe B-spline)">Spline36</option>
+                    <option value="spline64" data-t-id="Spline64 (4-lobe B-spline)" data-t-en="Spline64 (4-lobe B-spline)">Spline64</option>
+                    <option value="spline64-2xssaa" data-t-id="2xSSAA Spline64 (max quality, 2-pass)" data-t-en="2xSSAA Spline64 (max quality, 2-pass)">2xSSAA Spline64 ⚠</option>
+                  </optgroup>
+                  <optgroup label="—— Windowed Sinc ——">
+                    <option value="hamming" data-t-id="Hamming window (less ringing)" data-t-en="Hamming window (less ringing)">Hamming</option>
+                    <option value="blackmanharris" data-t-id="Blackman-Harris (low ringing)" data-t-en="Blackman-Harris (low ringing)">Blackman-Harris</option>
+                    <option value="kaiser" data-t-id="Kaiser window (adjustable, alpha=4)" data-t-en="Kaiser window (adjustable, alpha=4)">Kaiser</option>
+                  </optgroup>
+                  <optgroup label="—— EWA Jinc (ImageMagick -distort) ——">
+                    <option value="ewa-jinc" data-t-id="EWA Jinc (IM -distort default)" data-t-en="EWA Jinc (IM -distort default)">EWA Jinc</option>
+                    <option value="ewa-jinc-sharp" data-t-id="EWA Jinc Sharp" data-t-en="EWA Jinc Sharp">EWA Jinc Sharp</option>
+                  </optgroup>
+                  <optgroup label="—— GEGL Recursive ——">
+                    <option value="nohalo" data-t-id="NoHalo (no ringing)" data-t-en="NoHalo (no ringing)">NoHalo</option>
+                    <option value="lohalo" data-t-id="LoHalo (balanced, slight halo)" data-t-en="LoHalo (balanced, slight halo)">LoHalo</option>
+                  </optgroup>
+                  <optgroup label="—— Edge-Directed / Game Upscalers ——">
+                    <option value="fsr1" data-t-id="AMD FSR 1.0 EASU (game upscaler)" data-t-en="AMD FSR 1.0 EASU (game upscaler)">FSR 1.0 EASU</option>
+                    <option value="nis" data-t-id="NVIDIA NIS (game upscaler)" data-t-en="NVIDIA NIS (game upscaler)">NVIDIA NIS</option>
+                    <option value="ravu" data-t-id="RAVU KrigBilateral (edge-directed)" data-t-en="RAVU KrigBilateral (edge-directed)">RAVU</option>
+                  </optgroup>
+                  <optgroup label="—— Pixel Art / Pattern Matching ——">
+                    <option value="xbrz2x" data-t-id="xBRZ 2x (pixel art)" data-t-en="xBRZ 2x (pixel art)">xBRZ 2x</option>
+                    <option value="xbrz3x" data-t-id="xBRZ 3x (pixel art)" data-t-en="xBRZ 3x (pixel art)">xBRZ 3x</option>
+                    <option value="xbrz4x" data-t-id="xBRZ 4x (pixel art)" data-t-en="xBRZ 4x (pixel art)">xBRZ 4x</option>
+                    <option value="scalepx2x" data-t-id="ScalePx 2x (pixel art)" data-t-en="ScalePx 2x (pixel art)">ScalePx 2x</option>
+                    <option value="scalepx3x" data-t-id="ScalePx 3x (pixel art)" data-t-en="ScalePx 3x (pixel art)">ScalePx 3x</option>
+                    <option value="nearest" data-t-id="Nearest (pixel art, no blur)" data-t-en="Nearest (pixel art, no blur)">Nearest</option>
+                  </optgroup>
+                  <optgroup label="—— Post-Processing (Pass 2) ——">
+                    <option value="cas" data-t-id="AMD CAS (contrast adaptive sharpening)" data-t-en="AMD CAS (contrast adaptive sharpening)">CAS</option>
+                    <option value="rcas" data-t-id="RCAS (robust CAS)" data-t-en="RCAS (robust CAS)">RCAS</option>
+                    <option value="unsharp" data-t-id="Unsharp Mask (classic sharpen)" data-t-en="Unsharp Mask (classic sharpen)">Unsharp Mask</option>
+                    <option value="bilateral" data-t-id="Bilateral Filter (edge-preserving)" data-t-en="Bilateral Filter (edge-preserving)">Bilateral</option>
+                    <option value="guided" data-t-id="Guided Filter (edge-preserving)" data-t-en="Guided Filter (edge-preserving)">Guided</option>
+                  </optgroup>
+                </select>
+              </div>
+              <div class="tex-field" id="tex-upscale-chain-row" style="display:none">
+                <label><span data-t-id="Chain Filter (2-pass)" data-t-en="Chain Filter (2-pass)">Chain Filter (2-pass)</span></label>
+                <select id="tex-upscale-filter2">
+                  <option value="none" data-t-id="None" data-t-en="None">None</option>
+                  <optgroup label="—— Lanczos (windowed sinc) ——">
+                    <option value="lanczos2" data-t-id="Lanczos2 (2-lobe, faster)" data-t-en="Lanczos2 (2-lobe, faster)">Lanczos2</option>
+                    <option value="lanczos3" data-t-id="Lanczos3 (3-lobe, sharp, photos)" data-t-en="Lanczos3 (3-lobe, sharp, photos)">Lanczos3</option>
+                    <option value="lanczos4" data-t-id="Lanczos4 (4-lobe, sharper)" data-t-en="Lanczos4 (4-lobe, sharper)">Lanczos4</option>
+                    <option value="lanczos5" data-t-id="Lanczos5 (5-lobe, max sharpness)" data-t-en="Lanczos5 (5-lobe, max sharpness)">Lanczos5</option>
+                  </optgroup>
+                  <optgroup label="—— Mitchell-Netravali ——">
+                    <option value="hermite" data-t-id="Hermite (B=0 C=0, cubic spline)" data-t-en="Hermite (B=0 C=0, cubic spline)">Hermite</option>
+                    <option value="catmullrom" data-t-id="Catmull-Rom (B=0 C=0.5, sharp)" data-t-en="Catmull-Rom (B=0 C=0.5, sharp)">Catmull-Rom</option>
+                    <option value="mitchell" data-t-id="Mitchell (B=1/3 C=1/3, balanced)" data-t-en="Mitchell (B=1/3 C=1/3, balanced)">Mitchell</option>
+                    <option value="robidoux" data-t-id="Robidoux (minimal error, soft)" data-t-en="Robidoux (minimal error, soft)">Robidoux</option>
+                    <option value="robidouxsharp" data-t-id="RobidouxSharp (IM default, balanced)" data-t-en="RobidouxSharp (IM default, balanced)">RobidouxSharp</option>
+                  </optgroup>
+                  <optgroup label="—— B-Spline ——">
+                    <option value="spline16" data-t-id="Spline16 (2-lobe B-spline)" data-t-en="Spline16 (2-lobe B-spline)">Spline16</option>
+                    <option value="spline36" data-t-id="Spline36 (3-lobe B-spline)" data-t-en="Spline36 (3-lobe B-spline)">Spline36</option>
+                    <option value="spline64" data-t-id="Spline64 (4-lobe B-spline)" data-t-en="Spline64 (4-lobe B-spline)">Spline64</option>
+                    <option value="spline64-2xssaa" data-t-id="2xSSAA Spline64 (max quality, 2-pass)" data-t-en="2xSSAA Spline64 (max quality, 2-pass)">2xSSAA Spline64 ⚠</option>
+                  </optgroup>
+                  <optgroup label="—— Windowed Sinc ——">
+                    <option value="hamming" data-t-id="Hamming window (less ringing)" data-t-en="Hamming window (less ringing)">Hamming</option>
+                    <option value="blackmanharris" data-t-id="Blackman-Harris (low ringing)" data-t-en="Blackman-Harris (low ringing)">Blackman-Harris</option>
+                    <option value="kaiser" data-t-id="Kaiser window (adjustable, alpha=4)" data-t-en="Kaiser window (adjustable, alpha=4)">Kaiser</option>
+                  </optgroup>
+                  <optgroup label="—— EWA Jinc (ImageMagick -distort) ——">
+                    <option value="ewa-jinc" data-t-id="EWA Jinc (IM -distort default)" data-t-en="EWA Jinc (IM -distort default)">EWA Jinc</option>
+                    <option value="ewa-jinc-sharp" data-t-id="EWA Jinc Sharp" data-t-en="EWA Jinc Sharp">EWA Jinc Sharp</option>
+                  </optgroup>
+                  <optgroup label="—— GEGL Recursive ——">
+                    <option value="nohalo" data-t-id="NoHalo (no ringing)" data-t-en="NoHalo (no ringing)">NoHalo</option>
+                    <option value="lohalo" data-t-id="LoHalo (balanced, slight halo)" data-t-en="LoHalo (balanced, slight halo)">LoHalo</option>
+                  </optgroup>
+                  <optgroup label="—— Edge-Directed / Game Upscalers ——">
+                    <option value="fsr1" data-t-id="AMD FSR 1.0 EASU (game upscaler)" data-t-en="AMD FSR 1.0 EASU (game upscaler)">FSR 1.0 EASU</option>
+                    <option value="nis" data-t-id="NVIDIA NIS (game upscaler)" data-t-en="NVIDIA NIS (game upscaler)">NVIDIA NIS</option>
+                    <option value="ravu" data-t-id="RAVU KrigBilateral (edge-directed)" data-t-en="RAVU KrigBilateral (edge-directed)">RAVU</option>
+                  </optgroup>
+                  <optgroup label="—— Pixel Art / Pattern Matching ——">
+                    <option value="xbrz2x" data-t-id="xBRZ 2x (pixel art)" data-t-en="xBRZ 2x (pixel art)">xBRZ 2x</option>
+                    <option value="xbrz3x" data-t-id="xBRZ 3x (pixel art)" data-t-en="xBRZ 3x (pixel art)">xBRZ 3x</option>
+                    <option value="xbrz4x" data-t-id="xBRZ 4x (pixel art)" data-t-en="xBRZ 4x (pixel art)">xBRZ 4x</option>
+                    <option value="scalepx2x" data-t-id="ScalePx 2x (pixel art)" data-t-en="ScalePx 2x (pixel art)">ScalePx 2x</option>
+                    <option value="scalepx3x" data-t-id="ScalePx 3x (pixel art)" data-t-en="ScalePx 3x (pixel art)">ScalePx 3x</option>
+                    <option value="nearest" data-t-id="Nearest (pixel art, no blur)" data-t-en="Nearest (pixel art, no blur)">Nearest</option>
+                  </optgroup>
+                  <optgroup label="—— Post-Processing (Pass 2) ——">
+                    <option value="cas" data-t-id="AMD CAS (contrast adaptive sharpening)" data-t-en="AMD CAS (contrast adaptive sharpening)">CAS</option>
+                    <option value="rcas" data-t-id="RCAS (robust CAS)" data-t-en="RCAS (robust CAS)">RCAS</option>
+                    <option value="unsharp" data-t-id="Unsharp Mask (classic sharpen)" data-t-en="Unsharp Mask (classic sharpen)">Unsharp Mask</option>
+                    <option value="bilateral" data-t-id="Bilateral Filter (edge-preserving)" data-t-en="Bilateral Filter (edge-preserving)">Bilateral</option>
+                    <option value="guided" data-t-id="Guided Filter (edge-preserving)" data-t-en="Guided Filter (edge-preserving)">Guided</option>
+                  </optgroup>
+                </select>
+              </div>
+              <div class="tex-toggle-row">
+                <label class="tex-toggle-label"><input type="checkbox" id="tex-upscale-chain"> <span data-t-id="Enable Chain Filter" data-t-en="Enable Chain Filter">Enable Chain Filter</span></label>
+              </div>
+              <div class="tex-toggle-row">
+                <label class="tex-toggle-label"><input type="checkbox" id="tex-upscale-ewa"> <span data-t-id="EWA Mode" data-t-en="EWA Mode">EWA Mode</span></label>
+              </div>
+              <div class="tex-toggle-row">
+                <label class="tex-toggle-label"><input type="checkbox" id="tex-upscale-gpu" checked> <span data-t-id="GPU Acceleration" data-t-en="GPU Acceleration">GPU Acceleration</span></label>
+              </div>
+              <div class="tex-toggle-row">
+                <label class="tex-toggle-label"><input type="checkbox" id="tex-upscale-auto"> <span data-t-id="Auto-upscale on Import" data-t-en="Auto-upscale on Import">Auto-upscale on Import</span></label>
+              </div>
+              <div class="tex-toggle-row">
+                <label class="tex-toggle-label"><input type="checkbox" id="tex-upscale-auto-reup"> <span data-t-id="Auto-reupscale on Filter Change" data-t-en="Auto-reupscale on Filter Change">Auto-reupscale on Filter Change</span></label>
+              </div>
+            </div>
+
+            <div class="tex-status-bar" id="tex-upscale-status" style="display:none">
+              <div class="spinner"></div>
+              <span class="tex-status-text" id="tex-upscale-status-text"></span>
+            </div>
+            <div class="tex-btn-row">
+              <button class="tex-btn primary" id="tex-upscale-apply" onclick="applyTexUpscale()" disabled>
+                <span>⟳</span> <span data-t-id="APPLY UPSCALE" data-t-en="APPLY UPSCALE">APPLY UPSCALE</span>
+              </button>
+              <button class="tex-btn danger" id="tex-upscale-cancel" onclick="cancelTexUpscale()" style="display:none">
+                <span>✕</span> <span data-t-id="CANCEL" data-t-en="CANCEL">CANCEL</span>
+              </button>
+            </div>
+            <div class="tex-btn-row">
+              <button class="tex-btn green" id="tex-upscale-download" onclick="downloadUpscaledMaps()" disabled>
+                <span>⬇</span> <span data-t-id="DOWNLOAD UPSCALED MAPS" data-t-en="DOWNLOAD UPSCALED MAPS">DOWNLOAD UPSCALED MAPS</span>
+              </button>
+              <button class="tex-btn green" id="tex-upscale-download-zip" onclick="downloadAllMapsZip()" disabled>
+                <span>⬇</span> <span data-t-id="DOWNLOAD ALL MAPS ZIP" data-t-en="DOWNLOAD ALL MAPS ZIP">DOWNLOAD ALL MAPS ZIP</span>
+              </button>
+            </div>
+            <div class="tex-field tex-field-row">
+              <div class="tex-field"><label><span data-t-id="Single Map" data-t-en="Single Map">Single Map</span></label>
+                <select id="tex-upscale-single-map">
+                  <option value="albedo">Albedo</option>
+                  <option value="normal">Normal</option>
+                  <option value="roughness">Roughness</option>
+                  <option value="ao">AO</option>
+                  <option value="emissive">Emissive</option>
+                  <option value="curvature">Curvature</option>
+                  <option value="specular">Specular</option>
+                  <option value="bump">Bump</option>
+                  <option value="metallic">Metallic</option>
+                  <option value="alpha">Alpha</option>
+                </select>
+              </div>
+              <div class="tex-field" style="display:flex; align-items:end;">
+                <button class="tex-btn amber" id="tex-upscale-download-single" onclick="downloadSingleUpscaledMap()" style="width:100%" disabled>
+                  <span>⬇</span> <span data-t-id="DOWNLOAD 1 UPSCALED" data-t-en="DOWNLOAD 1 UPSCALED">DOWNLOAD 1 UPSCALED</span>
+                </button>
+              </div>
+            </div>
           </div>
-          <label style="display:flex;align-items:center;gap:4px;cursor:pointer;font-size:9px;color:var(--white);white-space:nowrap">
-            <input type="checkbox" id="tex-upscale-lock" checked style="accent-color:var(--accent)"> <span data-t-id="Lock aspect" data-t-en="Lock aspect">Lock aspect</span>
-          </label>
         </div>
-        <div id="tex-upscale-factor-custom" style="display:none;margin-bottom:8px">
-          <label style="display:block;font-size:8px;color:var(--gray);margin-bottom:4px"><span data-t-id="Multiplier" data-t-en="Multiplier">Multiplier</span></label>
-          <input type="number" id="tex-upscale-factor-custom-val" min="1" max="64" step="0.1" style="width:100%;padding:6px 8px;font-size:9px;background:rgba(255,255,255,.05);border:1px solid var(--border);border-radius:4px;color:var(--white)" placeholder="e.g. 8, 16, 32">
-        </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
-          <div>
-            <label style="display:block;font-size:8px;color:var(--gray);margin-bottom:4px"><span data-t-id="Preset" data-t-en="Preset">Preset</span></label>
-            <select id="tex-upscale-preset" style="width:100%;padding:6px 8px;font-size:9px;background:rgba(255,255,255,.05);border:1px solid var(--border);border-radius:4px;color:var(--white)">
-              <option value="custom" data-t-id="Custom" data-t-en="Custom">Custom</option>
-              <option value="photo" data-t-id="Photo textures" data-t-en="Photo textures">📷 Photo textures</option>
-              <option value="pixelart" data-t-id="Pixel art" data-t-en="Pixel art">🎮 Pixel art</option>
-              <option value="lineart" data-t-id="Line art" data-t-en="Line art">🖋 Line art</option>
-              <option value="normal" data-t-id="Normal maps" data-t-en="Normal maps">🗺 Normal maps</option>
-              <option value="rotated" data-t-id="Rotated / Perspective" data-t-en="Rotated / Perspective">🔄 Rotated / Perspective</option>
-            </select>
+
+        <!-- 3. DOWNLOAD -->
+        <div class="tex-section" id="tex-section-download" style="display:none">
+          <div class="tex-section-header" onclick="toggleTexSection('download')">
+            <div class="tex-section-title"><span class="icon">⬇</span><span data-t-id="DOWNLOAD" data-t-en="DOWNLOAD">DOWNLOAD</span></div>
+            <span class="tex-section-toggle">▼</span>
           </div>
-          <div>
-            <label style="display:block;font-size:8px;color:var(--gray);margin-bottom:4px"><span data-t-id="Filter" data-t-en="Filter">Filter</span></label>
-            <select id="tex-upscale-filter" style="width:100%;padding:6px 8px;font-size:9px;background:rgba(255,255,255,.05);border:1px solid var(--border);border-radius:4px;color:var(--white)">
-              <option value="lanczos3" data-t-id="Lanczos3 (sharp, good for photos)" data-t-en="Lanczos3 (sharp, good for photos)">Lanczos3</option>
-              <option value="robidouxsharp" data-t-id="RobidouxSharp (balanced, IM default)" data-t-en="RobidouxSharp (balanced, IM default)">RobidouxSharp</option>
-              <option value="catmullrom" data-t-id="Catmull-Rom (sharp, B=0 C=0.5)" data-t-en="Catmull-Rom (sharp, B=0 C=0.5)">Catmull-Rom</option>
-              <option value="spline64" data-t-id="Spline64 (4-lobe B-spline)" data-t-en="Spline64 (4-lobe B-spline)">Spline64</option>
-              <option value="spline64-2xssaa" data-t-id="2xSSAA Spline64 (max quality, 2-pass)" data-t-en="2xSSAA Spline64 (max quality, 2-pass)">2xSSAA Spline64</option>
-              <option value="ewa-lanczos3" data-t-id="EWA Lanczos3 (rotation/perspective)" data-t-en="EWA Lanczos3 (rotation/perspective)">EWA Lanczos3</option>
-              <option value="ewa-robidouxsharp" data-t-id="EWA RobidouxSharp (general EWA)" data-t-en="EWA RobidouxSharp (general EWA)">EWA RobidouxSharp</option>
-              <option value="ewa-spline64" data-t-id="EWA Spline64 (max quality EWA)" data-t-en="EWA Spline64 (max quality EWA)">EWA Spline64</option>
-              <option value="ewa-spline64-2xssaa" data-t-id="2xSSAA EWA Spline64 (best for rotated)" data-t-en="2xSSAA EWA Spline64 (best for rotated)">2xSSAA EWA Spline64</option>
-              <option value="nearest" data-t-id="Nearest (pixel art, no blur)" data-t-en="Nearest (pixel art, no blur)">Nearest</option>
-            </select>
+          <div class="tex-section-content">
+            <div class="tex-btn-row">
+              <button class="tex-btn green" onclick="downloadTextures()" style="grid-column: 1 / -1;">
+                <span>⬇</span> <span data-t-id="DOWNLOAD ALL MAPS (ZIP)" data-t-en="DOWNLOAD ALL MAPS (ZIP)">DOWNLOAD ALL MAPS (ZIP)</span>
+              </button>
+            </div>
+            <div class="tex-btn-row">
+              <button class="tex-btn purple" onclick="previewBakeAll()" style="grid-column: 1 / -1;">
+                <span>🔥</span> <span data-t-id="BAKED VERSIONS" data-t-en="BAKED VERSIONS">BAKED VERSIONS</span>
+              </button>
+            </div>
           </div>
         </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
-          <div>
-            <label style="display:block;font-size:8px;color:var(--gray);margin-bottom:4px"><span data-t-id="Snap" data-t-en="Snap">Snap</span></label>
-            <select id="tex-upscale-snap" style="width:100%;padding:6px 8px;font-size:9px;background:rgba(255,255,255,.05);border:1px solid var(--border);border-radius:4px;color:var(--white)">
-              <option value="none" data-t-id="None" data-t-en="None">None</option>
-              <option value="mult4" data-t-id="Multiple of 4" data-t-en="Multiple of 4">Multiple of 4</option>
-              <option value="pow2" data-t-id="Power of two" data-t-en="Power of two">Power of two</option>
-            </select>
+
+        <!-- 4. DOWNLOAD SINGLE MAP -->
+        <div class="tex-section" id="tex-section-single" style="display:none">
+          <div class="tex-section-header" onclick="toggleTexSection('single')">
+            <div class="tex-section-title"><span class="icon">📄</span><span data-t-id="DOWNLOAD SINGLE MAP" data-t-en="DOWNLOAD SINGLE MAP">DOWNLOAD SINGLE MAP</span></div>
+            <span class="tex-section-toggle">▼</span>
           </div>
-          <div>
-            <label style="display:flex;align-items:center;gap:4px;cursor:pointer;font-size:9px;color:var(--white);white-space:nowrap">
-              <input type="checkbox" id="tex-upscale-ewa" style="accent-color:var(--accent)"> <span data-t-id="EWA mode" data-t-en="EWA mode">EWA mode</span>
-            </label>
-          </div>
-          <div>
-            <label style="display:flex;align-items:center;gap:4px;cursor:pointer;font-size:9px;color:var(--white);white-space:nowrap">
-              <input type="checkbox" id="tex-upscale-auto" style="accent-color:var(--accent)"> <span data-t-id="Auto-upscale on import" data-t-en="Auto-upscale on import">Auto-upscale on import</span>
-            </label>
+          <div class="tex-section-content">
+            <div class="tex-btn-row">
+              <button class="tex-btn" onclick="downloadSingleMap()" style="grid-column:1/-1"><span>⬇</span> <span data-t-id="DOWNLOAD 1 MAP" data-t-en="DOWNLOAD 1 MAP">DOWNLOAD 1 MAP</span></button>
+            </div>
+            <div class="tex-field">
+              <label><span data-t-id="Select Map" data-t-en="Select Map">Select Map</span></label>
+              <select id="single-map-select" style="width:100%">
+                <option value="albedo">Albedo</option>
+                <option value="normal">Normal</option>
+                <option value="roughness">Roughness</option>
+                <option value="ao">AO</option>
+                <option value="emissive">Emissive</option>
+                <option value="curvature">Curvature</option>
+                <option value="specular">Specular</option>
+                <option value="bump">Bump</option>
+                <option value="metallic">Metallic</option>
+                <option value="alpha">Alpha</option>
+              </select>
+            </div>
           </div>
         </div>
-        <div id="tex-upscale-preview" style="font-size:8px;color:var(--accent);margin-bottom:8px;min-height:18px"></div>
-        <div style="display:flex;gap:8px;margin-top:4px">
-          <button class="btn" id="tex-upscale-apply" onclick="applyTexUpscale()" style="flex:1" data-t-id="APPLY UPSCALE" data-t-en="APPLY UPSCALE">⟳ <span data-t-id="APPLY UPSCALE" data-t-en="APPLY UPSCALE">APPLY UPSCALE</span></button>
-          <button class="btn" id="tex-upscale-cancel" onclick="cancelTexUpscale()" style="flex:1;display:none;background:linear-gradient(135deg,#cc3333,#aa2222)" data-t-id="CANCEL" data-t-en="CANCEL">✕ <span data-t-id="CANCEL" data-t-en="CANCEL">CANCEL</span></button>
+
+        <!-- 5. RGBA PACKED EXPORT -->
+        <div class="tex-section" id="tex-section-rgba" style="display:none">
+          <div class="tex-section-header" onclick="toggleTexSection('rgba')">
+            <div class="tex-section-title"><span class="icon">🎨</span><span data-t-id="RGBA PACKED EXPORT" data-t-en="RGBA PACKED EXPORT">RGBA PACKED EXPORT</span></div>
+            <span class="tex-section-toggle">▼</span>
+          </div>
+          <div class="tex-section-content">
+            <p style="font-size:9px;color:var(--gray);margin-bottom:10px;line-height:1.8">
+              <span data-t-id="Gabungkan 4 map ke dalam channel warna R/G/B/A. Untuk workflow Unity/Unreal/game engine (ORM texture)." data-t-en="Combine 4 maps into R/G/B/A color channels. For Unity/Unreal/game engine workflow (ORM texture).">Gabungkan 4 map ke dalam channel warna R/G/B/A. Untuk workflow Unity/Unreal/game engine (ORM texture).</span>
+            </p>
+            <div class="rgba-channel-row">
+              <div class="rgba-channel">
+                <div class="rgba-channel-dot" style="background:#ff4444"></div>
+                <span style="font-size:11px;font-weight:700;color:var(--muted)">R</span>
+                <select id="rgba-r"></select>
+              </div>
+              <div class="rgba-channel">
+                <div class="rgba-channel-dot" style="background:#44ff44"></div>
+                <span style="font-size:11px;font-weight:700;color:var(--muted)">G</span>
+                <select id="rgba-g"></select>
+              </div>
+              <div class="rgba-channel">
+                <div class="rgba-channel-dot" style="background:#4488ff"></div>
+                <span style="font-size:11px;font-weight:700;color:var(--muted)">B</span>
+                <select id="rgba-b"></select>
+              </div>
+              <div class="rgba-channel">
+                <div class="rgba-channel-dot" style="background:#aaaaaa"></div>
+                <span style="font-size:11px;font-weight:700;color:var(--muted)">A</span>
+                <select id="rgba-a"></select>
+              </div>
+            </div>
+            <canvas id="rgba-preview-canvas" style="width:100%;border-radius:8px;margin-top:12px;display:none"></canvas>
+            <button class="tex-btn" onclick="generateRGBAPacked()" style="width:100%;margin-top:10px"><span>▶</span> <span data-t-id="GENERATE PACKED TEXTURE" data-t-en="GENERATE PACKED TEXTURE">GENERATE PACKED TEXTURE</span></button>
+            <button class="tex-btn green" id="rgba-download-btn" onclick="downloadRGBAPacked()" style="width:100%;margin-top:8px;display:none"><span>⬇</span> <span data-t-id="DOWNLOAD PACKED PNG" data-t-en="DOWNLOAD PACKED PNG">DOWNLOAD PACKED PNG</span></button>
+            <div id="rgba-status" style="margin-top:8px;font-size:9px;color:var(--gray)"></div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- RIGHT: Preview -->
+      <div class="tex-preview-panel">
+        <!-- Source Preview -->
+        <div class="tex-section tex-preview-section">
+          <div class="tex-section-header" style="cursor:default">
+            <div class="tex-section-title"><span class="icon">🖼</span><span data-t-id="SOURCE TEXTURE" data-t-en="SOURCE TEXTURE">SOURCE TEXTURE</span></div>
+          </div>
+          <div class="tex-section-content" style="padding:0">
+            <div class="tex-preview-hero">
+              <div class="tex-preview-placeholder" id="tex-source-placeholder"><span data-t-id="Upload a texture to begin" data-t-en="Upload a texture to begin">Upload a texture to begin</span></div>
+              <canvas id="tex-source-canvas" class="tex-preview-canvas" style="display:none"></canvas>
+              <div class="tex-preview-info">
+                <div class="tex-preview-info-row"><span class="tex-preview-info-label" data-t-id="Dimensions" data-t-en="Dimensions">Dimensions:</span><span class="tex-preview-info-value" id="tex-source-dims">—</span></div>
+                <div class="tex-preview-info-row"><span class="tex-preview-info-label" data-t-id="File Size" data-t-en="File Size">File Size:</span><span class="tex-preview-info-value" id="tex-source-size">—</span></div>
+                <div class="tex-preview-info-row"><span class="tex-preview-info-label" data-t-id="Format" data-t-en="Format">Format:</span><span class="tex-preview-info-value" id="tex-source-format">—</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Map Selection Hero Preview -->
+        <div class="tex-section tex-preview-section" id="tex-section-hero" style="display:none">
+          <div class="tex-section-header" style="cursor:default">
+            <div class="tex-section-title"><span class="icon">🔍</span><span id="tex-hero-label" style="display:none"></span></div>
+          </div>
+          <div class="tex-section-content" style="padding:0">
+            <div class="tex-hero-box">
+              <div class="tex-hero-placeholder" id="tex-hero-placeholder"><span data-t-id="Select a map to preview" data-t-en="Select a map to preview">Select a map to preview</span></div>
+              <canvas id="canvas-hero-preview"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Generated Maps Grid -->
+        <div class="tex-section" id="tex-section-maps" style="display:none">
+          <div class="tex-section-header" onclick="toggleTexSection('maps')">
+            <div class="tex-section-title"><span class="icon">🗂</span><span data-t-id="GENERATED MAPS" data-t-en="GENERATED MAPS">GENERATED MAPS</span><span class="badge" id="tex-maps-count">0/10</span></div>
+            <span class="tex-section-toggle">▼</span>
+          </div>
+          <button class="tex-gear-btn" id="tex-gear-btn" onclick="toggleTexSettings()" title="Per-map settings"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2'%3E%3Ccircle cx='12' cy='12' r='3'%3E%3C/circle%3E%3Cpath d='M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 21.47a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z'%3E%3C/path%3E%3C/svg%3E" alt="⚙"> <span data-t-id="SETTINGS" data-t-en="SETTINGS">SETTINGS</span></button>
+          <div class="tex-settings-panel" id="tex-settings-panel"></div>
+          <div class="tex-section-content" style="padding:8px">
+            <div class="tex-grid" id="tex-maps-grid">
+              <!-- Map cards inserted by JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Bake Previews (shown after previewBakeAll) -->
+        <div class="tex-section tex-bake-section" id="tex-bake-prisma" style="display:none">
+          <div class="tex-bake-header"><span class="tex-bake-title">BAKED 1 — PRISMA 3D</span></div>
+          <p class="tex-bake-desc" data-t-id="Packed for Ibis Paint recombine technique" data-t-en="Packed for Ibis Paint recombine technique">Packed for Ibis Paint recombine technique</p>
+          <div class="tex-bake-grid">
+            <div class="tex-bake-item"><div class="tex-bake-label" data-t-id="ALBEDO+AO+EMI" data-t-en="ALBEDO+AO+EMI">ALBEDO+AO+EMI</div><canvas id="bake-p3d-1" class="tex-bake-canvas"></canvas></div>
+            <div class="tex-bake-item"><div class="tex-bake-label" data-t-id="NORMAL+BUMP" data-t-en="NORMAL+BUMP">NORMAL+BUMP</div><canvas id="bake-p3d-2" class="tex-bake-canvas"></canvas></div>
+            <div class="tex-bake-item"><div class="tex-bake-label" data-t-id="REFLECTION" data-t-en="REFLECTION">REFLECTION</div><canvas id="bake-p3d-3" class="tex-bake-canvas"></canvas></div>
+          </div>
+          <button class="tex-btn green" onclick="downloadBakePrisma()" style="width:100%"><span>⬇</span> <span data-t-id="DOWNLOAD (PRISMA 3D)" data-t-en="DOWNLOAD (PRISMA 3D)">DOWNLOAD (PRISMA 3D)</span></button>
+        </div>
+        <div class="tex-section tex-bake-section" id="tex-bake-blender" style="display:none">
+          <div class="tex-bake-header"><span class="tex-bake-title">BAKED 2 — BLENDER</span></div>
+          <p class="tex-bake-desc" data-t-id="BaseColor + Normal + ORM (R=AO, G=Roughness, B=Metallic)" data-t-en="BaseColor + Normal + ORM (R=AO, G=Roughness, B=Metallic)">BaseColor + Normal + ORM (R=AO, G=Roughness, B=Metallic)</p>
+          <div class="tex-bake-grid">
+            <div class="tex-bake-item"><div class="tex-bake-label" data-t-id="BASECOLOR" data-t-en="BASECOLOR">BASECOLOR</div><canvas id="bake-blender-1" class="tex-bake-canvas"></canvas></div>
+            <div class="tex-bake-item"><div class="tex-bake-label" data-t-id="NORMAL" data-t-en="NORMAL">NORMAL</div><canvas id="bake-blender-2" class="tex-bake-canvas"></canvas></div>
+            <div class="tex-bake-item"><div class="tex-bake-label" data-t-id="ORM" data-t-en="ORM">ORM</div><canvas id="bake-blender-3" class="tex-bake-canvas"></canvas></div>
+          </div>
+          <button class="tex-btn green" onclick="downloadBakeBlender()" style="width:100%"><span>⬇</span> <span data-t-id="DOWNLOAD (BLENDER)" data-t-en="DOWNLOAD (BLENDER)">DOWNLOAD (BLENDER)</span></button>
+        </div>
+        <div class="tex-section tex-bake-section" id="tex-bake-studio" style="display:none">
+          <div class="tex-bake-header"><span class="tex-bake-title">BAKED 3 — ROBLOX STUDIO</span></div>
+          <p class="tex-bake-desc" data-t-id="Separate maps for SurfaceAppearance slots" data-t-en="Separate maps for SurfaceAppearance slots">Separate maps for SurfaceAppearance slots</p>
+          <div class="tex-bake-grid tex-bake-grid-4">
+            <div class="tex-bake-item"><div class="tex-bake-label" data-t-id="COLORMAP" data-t-en="COLORMAP">COLORMAP</div><canvas id="bake-studio-1" class="tex-bake-canvas"></canvas></div>
+            <div class="tex-bake-item"><div class="tex-bake-label" data-t-id="NORMALMAP" data-t-en="NORMALMAP">NORMALMAP</div><canvas id="bake-studio-2" class="tex-bake-canvas"></canvas></div>
+            <div class="tex-bake-item"><div class="tex-bake-label" data-t-id="ROUGHNESSMAP" data-t-en="ROUGHNESSMAP">ROUGHNESSMAP</div><canvas id="bake-studio-3" class="tex-bake-canvas"></canvas></div>
+            <div class="tex-bake-item"><div class="tex-bake-label" data-t-id="METALNESSMAP" data-t-en="METALNESSMAP">METALNESSMAP</div><canvas id="bake-studio-4" class="tex-bake-canvas"></canvas></div>
+          </div>
+          <button class="tex-btn green" onclick="downloadBakeStudio()" style="width:100%"><span>⬇</span> <span data-t-id="DOWNLOAD (ROBLOX STUDIO)" data-t-en="DOWNLOAD (ROBLOX STUDIO)">DOWNLOAD (ROBLOX STUDIO)</span></button>
+        </div>
+        <!-- BAKED 4: UNREAL ENGINE (new style) -->
+        <div class="tex-section tex-bake-section" id="tex-bake-unreal" style="display:none">
+          <div class="tex-bake-header"><span class="tex-bake-title">BAKED 4 — UNREAL ENGINE</span></div>
+          <p class="tex-bake-desc" data-t-id="BaseColor + Normal separate, plus ORM packed (R=AO, G=Roughness, B=Metallic)" data-t-en="BaseColor + Normal separate, plus ORM packed (R=AO, G=Roughness, B=Metallic)">BaseColor + Normal separate, plus ORM packed (R=AO, G=Roughness, B=Metallic)</p>
+          <div class="tex-bake-grid">
+            <div class="tex-bake-item"><div class="tex-bake-label" data-t-id="BASECOLOR" data-t-en="BASECOLOR">BASECOLOR</div><canvas id="bake-unreal-1" class="tex-bake-canvas"></canvas></div>
+            <div class="tex-bake-item"><div class="tex-bake-label" data-t-id="NORMAL" data-t-en="NORMAL">NORMAL</div><canvas id="bake-unreal-2" class="tex-bake-canvas"></canvas></div>
+            <div class="tex-bake-item"><div class="tex-bake-label" data-t-id="ORM" data-t-en="ORM">ORM</div><canvas id="bake-unreal-3" class="tex-bake-canvas"></canvas></div>
+          </div>
+          <button class="tex-btn green" onclick="downloadBakeUnreal()" style="width:100%"><span>⬇</span> <span data-t-id="DOWNLOAD (UNREAL ENGINE)" data-t-en="DOWNLOAD (UNREAL ENGINE)">DOWNLOAD (UNREAL ENGINE)</span></button>
         </div>
       </div>
     </div>
-    <div class="card" id="tex-result" style="display:none">
-      <div class="label"><span data-t-id="PREVIEW" data-t-en="PREVIEW">PREVIEW</span></div>
-      <div class="tex-hero-box" id="tex-hero-box">
-        <div class="tex-hero-placeholder" id="tex-hero-placeholder"><span data-t-id="Ketuk salah satu map di bawah untuk preview" data-t-en="Tap a map below to preview">Tap a map below to preview</span></div>
-        <canvas id="canvas-hero-preview"></canvas>
-        <div class="tex-hero-label" id="tex-hero-label"></div>
-      </div>
-      <button class="tex-gear-btn" id="tex-gear-btn" onclick="toggleTexSettings()"><img class="nav-icon" src="/icons/GEAR.svg" alt=""> <span data-t-id="PENGATURAN MAP" data-t-en="MAP SETTINGS">MAP SETTINGS</span></button>
-      <div class="tex-settings-panel" id="tex-settings-panel"></div>
-      <div class="tex-thumb-row">
-        <button class="tex-thumb" onclick="selectTexPreview(event,'canvas-albedo','ALBEDO')"><canvas id="canvas-albedo"></canvas><span>ALBEDO</span></button>
-        <button class="tex-thumb" onclick="selectTexPreview(event,'canvas-normal','NORMAL')"><canvas id="canvas-normal"></canvas><span>NORMAL</span></button>
-        <button class="tex-thumb" onclick="selectTexPreview(event,'canvas-roughness','ROUGHNESS')"><canvas id="canvas-roughness"></canvas><span>ROUGHNESS</span></button>
-        <button class="tex-thumb" onclick="selectTexPreview(event,'canvas-ao','AO')"><canvas id="canvas-ao"></canvas><span>AO</span></button>
-        <button class="tex-thumb" onclick="selectTexPreview(event,'canvas-emissive','EMISSIVE')"><canvas id="canvas-emissive"></canvas><span>EMISSIVE</span></button>
-        <button class="tex-thumb" onclick="selectTexPreview(event,'canvas-curvature','CURVATURE')"><canvas id="canvas-curvature"></canvas><span>CURVATURE</span></button>
-        <button class="tex-thumb" onclick="selectTexPreview(event,'canvas-specular','SPECULAR')"><canvas id="canvas-specular"></canvas><span>SPECULAR</span></button>
-        <button class="tex-thumb" onclick="selectTexPreview(event,'canvas-bump','BUMP')"><canvas id="canvas-bump"></canvas><span>BUMP</span></button>
-        <button class="tex-thumb" onclick="selectTexPreview(event,'canvas-metallic','METALLIC')"><canvas id="canvas-metallic"></canvas><span>METALLIC</span></button>
-        <button class="tex-thumb" onclick="selectTexPreview(event,'canvas-alpha','ALPHA')"><canvas id="canvas-alpha"></canvas><span>ALPHA</span></button>
-      </div>
-      <div style="margin-bottom:10px;padding:10px;background:rgba(255,170,0,.08);border:1px solid rgba(255,170,0,.3);border-radius:4px;font-size:8px;color:#ffaa00;line-height:1.8">⚠ <span data-t-id="NOTED: Baking technique using Ibis Paint only works in Prisma 3D." data-t-en="NOTED: Baking technique using Ibis Paint only works in Prisma 3D.">NOTED: Baking technique using Ibis Paint only works in Prisma 3D.</span></div>
-      <button class="btn btn-green" onclick="downloadTextures()" style="width:100%">⬇ <span data-t-id="DOWNLOAD ALL MAPS (ZIP)" data-t-en="DOWNLOAD ALL MAPS (ZIP)">DOWNLOAD ALL MAPS (ZIP)</span></button>
 
-      <button class="btn" onclick="previewBakeAll()" style="margin-top:10px;background:linear-gradient(135deg,#7c3aed,#4f46e5);width:100%">🔥 <span data-t-id="BAKED VERSION" data-t-en="BAKED VERSION">BAKED VERSION</span></button>
-      <div id="bake-preview-wrap" style="display:none;margin-top:14px;margin-bottom:10px">
-        <div style="margin-bottom:14px;padding:10px;background:rgba(124,58,237,.08);border:1px solid rgba(124,58,237,.3);border-radius:4px;font-size:8px;color:#a78bfa;line-height:1.8">ℹ <span data-t-id="Setiap versi di bawah di-bake beda-beda sesuai cara software-nya baca texture. Pilih sesuai software yang kamu pakai." data-t-en="Each version below is baked differently to match how that software reads textures. Choose the one matching your app.">Each version below is baked differently to match how that software reads textures. Choose the one matching your app.</span></div>
+    <!-- Bake status (shared) -->
+    <div id="bake-status" style="margin-top:8px;font-size:9px;color:var(--gray);display:none"></div>
 
-        <p style="font-size:8px;color:#a78bfa;margin-bottom:6px;letter-spacing:1px;font-weight:700">BAKED 1 — PRISMA 3D</p>
-        <p style="font-size:8px;color:var(--gray);margin-bottom:8px;line-height:1.6">Dipacking khusus untuk teknik recombine di Ibis Paint.</p>
-        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:8px">
-          <div><p style="font-size:7px;color:var(--gray);margin-bottom:4px">ALBEDO+AO+EMI</p><canvas id="bake-p3d-1" style="width:100%;border-radius:4px"></canvas></div>
-          <div><p style="font-size:7px;color:var(--gray);margin-bottom:4px">NORMAL+BUMP</p><canvas id="bake-p3d-2" style="width:100%;border-radius:4px"></canvas></div>
-          <div><p style="font-size:7px;color:var(--gray);margin-bottom:4px">REFLECTION</p><canvas id="bake-p3d-3" style="width:100%;border-radius:4px"></canvas></div>
-        </div>
-        <button class="btn btn-green" onclick="downloadBakePrisma()" style="width:100%;margin-bottom:16px">⬇ <span data-t-id="DOWNLOAD (PRISMA 3D)" data-t-en="DOWNLOAD (PRISMA 3D)">DOWNLOAD (PRISMA 3D)</span></button>
-
-        <p style="font-size:8px;color:#a78bfa;margin-bottom:6px;letter-spacing:1px;font-weight:700">BAKED 2 — BLENDER</p>
-        <p style="font-size:8px;color:var(--gray);margin-bottom:8px;line-height:1.6">BaseColor + Normal terpisah, plus ORM packed (R=AO, G=Roughness, B=Metallic) buat di-split pakai Separate Color node.</p>
-        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:8px">
-          <div><p style="font-size:7px;color:var(--gray);margin-bottom:4px">BASECOLOR</p><canvas id="bake-blender-1" style="width:100%;border-radius:4px"></canvas></div>
-          <div><p style="font-size:7px;color:var(--gray);margin-bottom:4px">NORMAL</p><canvas id="bake-blender-2" style="width:100%;border-radius:4px"></canvas></div>
-          <div><p style="font-size:7px;color:var(--gray);margin-bottom:4px">ORM</p><canvas id="bake-blender-3" style="width:100%;border-radius:4px"></canvas></div>
-        </div>
-        <button class="btn btn-green" onclick="downloadBakeBlender()" style="width:100%;margin-bottom:16px">⬇ <span data-t-id="DOWNLOAD (BLENDER)" data-t-en="DOWNLOAD (BLENDER)">DOWNLOAD (BLENDER)</span></button>
-
-        <p style="font-size:8px;color:#a78bfa;margin-bottom:6px;letter-spacing:1px;font-weight:700">BAKED 3 — ROBLOX STUDIO</p>
-        <p style="font-size:8px;color:var(--gray);margin-bottom:8px;line-height:1.6">Tidak di-pack — Studio (SurfaceAppearance) butuh tiap map terpisah dengan nama slot yang sesuai.</p>
-        <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:6px;margin-bottom:8px">
-          <div><p style="font-size:6px;color:var(--gray);margin-bottom:4px">COLORMAP</p><canvas id="bake-studio-1" style="width:100%;border-radius:4px"></canvas></div>
-          <div><p style="font-size:6px;color:var(--gray);margin-bottom:4px">NORMALMAP</p><canvas id="bake-studio-2" style="width:100%;border-radius:4px"></canvas></div>
-          <div><p style="font-size:6px;color:var(--gray);margin-bottom:4px">ROUGHNESSMAP</p><canvas id="bake-studio-3" style="width:100%;border-radius:4px"></canvas></div>
-          <div><p style="font-size:6px;color:var(--gray);margin-bottom:4px">METALNESSMAP</p><canvas id="bake-studio-4" style="width:100%;border-radius:4px"></canvas></div>
-        </div>
-        <button class="btn btn-green" onclick="downloadBakeStudio()" style="width:100%;margin-bottom:16px">⬇ <span data-t-id="DOWNLOAD (ROBLOX STUDIO)" data-t-en="DOWNLOAD (ROBLOX STUDIO)">DOWNLOAD (ROBLOX STUDIO)</span></button>
-
-        <p style="font-size:8px;color:#a78bfa;margin-bottom:6px;letter-spacing:1px;font-weight:700">BAKED 4 — UNREAL ENGINE</p>
-        <p style="font-size:8px;color:var(--gray);margin-bottom:8px;line-height:1.6">BaseColor + Normal terpisah, plus ORM packed (R=AO, G=Roughness, B=Metallic) sesuai konvensi Unreal.</p>
-        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:8px">
-          <div><p style="font-size:7px;color:var(--gray);margin-bottom:4px">BASECOLOR</p><canvas id="bake-unreal-1" style="width:100%;border-radius:4px"></canvas></div>
-          <div><p style="font-size:7px;color:var(--gray);margin-bottom:4px">NORMAL</p><canvas id="bake-unreal-2" style="width:100%;border-radius:4px"></canvas></div>
-          <div><p style="font-size:7px;color:var(--gray);margin-bottom:4px">ORM</p><canvas id="bake-unreal-3" style="width:100%;border-radius:4px"></canvas></div>
-        </div>
-        <button class="btn btn-green" onclick="downloadBakeUnreal()" style="width:100%">⬇ <span data-t-id="DOWNLOAD (UNREAL ENGINE)" data-t-en="DOWNLOAD (UNREAL ENGINE)">DOWNLOAD (UNREAL ENGINE)</span></button>
-      </div>
-      <div id="bake-status" style="margin-top:8px;font-size:9px;color:var(--gray)"></div>
-    </div>
-
-    <div class="card" id="tex-single-card">
-      <button class="btn" onclick="downloadSingleMap()" style="width:100%">⬇ <span data-t-id="DOWNLOAD 1 MAP" data-t-en="DOWNLOAD 1 MAP">DOWNLOAD 1 MAP</span></button>
-      <select id="single-map-select" style="width:100%;margin-top:8px">
-        <option value="albedo">Albedo</option>
-        <option value="normal">Normal</option>
-        <option value="roughness">Roughness</option>
-        <option value="ao">AO</option>
-        <option value="emissive">Emissive</option>
-        <option value="curvature">Curvature</option>
-        <option value="specular">Specular</option>
-        <option value="bump">Bump</option>
-        <option value="metallic">Metallic</option>
-        <option value="alpha">Alpha</option>
-      </select>
-    </div>
-
-    <div class="card" id="tex-rgba-card">
-      <div class="label"><span data-t-id="RGBA PACKED EXPORT" data-t-en="RGBA PACKED EXPORT">RGBA PACKED EXPORT</span></div>
-      <p style="font-size:9px;color:var(--gray);margin-bottom:10px;line-height:1.8">
-        <span data-t-id="Gabungkan 4 map ke dalam channel warna R/G/B/A. Untuk workflow Unity/Unreal/game engine (ORM texture)." data-t-en="Combine 4 maps into R/G/B/A color channels. For Unity/Unreal/game engine workflow (ORM texture).">Gabungkan 4 map ke dalam channel warna R/G/B/A. Untuk workflow Unity/Unreal/game engine (ORM texture).</span>
-      </p>
-      <div class="rgba-channel-row">
-        <div class="rgba-channel">
-          <div class="rgba-channel-dot" style="background:#ff4444"></div>
-          <span style="font-size:11px;font-weight:700;color:var(--muted)">R</span>
-          <select id="rgba-r"></select>
-        </div>
-        <div class="rgba-channel">
-          <div class="rgba-channel-dot" style="background:#44ff44"></div>
-          <span style="font-size:11px;font-weight:700;color:var(--muted)">G</span>
-          <select id="rgba-g"></select>
-        </div>
-        <div class="rgba-channel">
-          <div class="rgba-channel-dot" style="background:#4488ff"></div>
-          <span style="font-size:11px;font-weight:700;color:var(--muted)">B</span>
-          <select id="rgba-b"></select>
-        </div>
-        <div class="rgba-channel">
-          <div class="rgba-channel-dot" style="background:#aaaaaa"></div>
-          <span style="font-size:11px;font-weight:700;color:var(--muted)">A</span>
-          <select id="rgba-a"></select>
-        </div>
-      </div>
-      <canvas id="rgba-preview-canvas" style="width:100%;border-radius:8px;margin-top:12px;display:none"></canvas>
-      <button class="btn" onclick="generateRGBAPacked()" style="width:100%;margin-top:10px">▶ <span data-t-id="GENERATE PACKED TEXTURE" data-t-en="GENERATE PACKED TEXTURE">GENERATE PACKED TEXTURE</span></button>
-      <button class="btn btn-green" id="rgba-download-btn" onclick="downloadRGBAPacked()" style="width:100%;margin-top:8px;display:none">⬇ <span data-t-id="DOWNLOAD PACKED PNG" data-t-en="DOWNLOAD PACKED PNG">DOWNLOAD PACKED PNG</span></button>
-      <div id="rgba-status" style="margin-top:8px;font-size:9px;color:var(--gray)"></div>
-    </div>
   </div>
 
   <div class="panel" id="panel-viewer3d">
@@ -2402,7 +2770,26 @@ window.downloadModelOBJZip = async function(customStatusEl, customBtn){
 
     <div class="tl-item latest">
       <div class="tl-dot"></div>
-      <div class="tl-version">v3.2 <span class="tl-badge-new">LATEST</span></div>
+      <div class="tl-version">v3.3 <span class="tl-badge-new">LATEST</span></div>
+      <div class="tl-date"><span data-t-id="29 November 2026" data-t-en="November 29, 2026">29 November 2026</span></div>
+      <div class="tl-card">
+        <ul class="tl-changes">
+          <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="Upscale GPU transparent output — framebuffer status 0 (GL error) now falls back to CPU instead of producing transparent images" data-t-en="Upscale GPU transparent output — framebuffer status 0 (GL error) now falls back to CPU instead of producing transparent images">Upscale GPU transparent output — framebuffer status 0 (GL error) now falls back to CPU instead of producing transparent images</span></li>
+          <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="Upscaling before map generation blocked — Apply Upscale & Download now show 'Please generate maps first' instead of upscaling 1×1 transparent placeholders" data-t-en="Upscaling before map generation blocked — Apply Upscale & Download now show 'Please generate maps first' instead of upscaling 1×1 transparent placeholders">Upscaling before map generation blocked — Apply Upscale & Download now show 'Please generate maps first' instead of upscaling 1×1 transparent placeholders</span></li>
+          <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="Cancel button race condition fixed — progress callbacks no longer overwrite 'Upscale cancelled' status" data-t-en="Cancel button race condition fixed — progress callbacks no longer overwrite 'Upscale cancelled' status">Cancel button race condition fixed — progress callbacks no longer overwrite 'Upscale cancelled' status</span></li>
+          <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="Blackman-Harris window function centering bug fixed in JS, GLSL & WGSL shaders" data-t-en="Blackman-Harris window function centering bug fixed in JS, GLSL & WGSL shaders">Blackman-Harris window function centering bug fixed in JS, GLSL & WGSL shaders</span></li>
+          <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="Chain filter black stripes fixed — true two-pass separable convolution (horizontal + vertical)" data-t-en="Chain filter black stripes fixed — true two-pass separable convolution (horizontal + vertical)">Chain filter black stripes fixed — true two-pass separable convolution (horizontal + vertical)</span></li>
+          <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="Cumulative upscaling (zooming) fixed — texOriginalMaps storage reads from original on each Apply" data-t-en="Cumulative upscaling (zooming) fixed — texOriginalMaps storage reads from original on each Apply">Cumulative upscaling (zooming) fixed — texOriginalMaps storage reads from original on each Apply</span></li>
+          <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="Stale maps on new texture fixed — resetTextureState() clears canvases to 1×1" data-t-en="Stale maps on new texture fixed — resetTextureState() clears canvases to 1×1">Stale maps on new texture fixed — resetTextureState() clears canvases to 1×1</span></li>
+          <li><span class="tl-tag tag-new">NEW</span><span data-t-id="Auto-generate on import — Auto-upscale on Import checkbox triggers full pipeline (generate → upscale → preview)" data-t-en="Auto-generate on import — Auto-upscale on Import checkbox triggers full pipeline (generate → upscale → preview)">Auto-generate on import — Auto-upscale on Import checkbox triggers full pipeline (generate → upscale → preview)</span></li>
+          <li><span class="tl-tag tag-new">NEW</span><span data-t-id="Preserve selected map preview — grid remembers active map across imports/regenerations" data-t-en="Preserve selected map preview — grid remembers active map across imports/regenerations">Preserve selected map preview — grid remembers active map across imports/regenerations</span></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="tl-item">
+      <div class="tl-dot"></div>
+      <div class="tl-version">v3.2</div>
       <div class="tl-date"><span data-t-id="22 September 2026" data-t-en="September 22, 2026">22 September 2026</span></div>
       <div class="tl-card">
         <ul class="tl-changes">
@@ -5215,25 +5602,72 @@ function computeUpscaleSize(srcW, srcH, opts){
 // RobidouxSharp (ImageMagick): B=0.375, C=0.375 - verified from ImageMagick resize.c
 // Lanczos3: 3-lobe windowed sinc
 
-let resamplerWorker = null;
+// ===== Worker Pool for Parallel Upscaling =====
+const WORKER_COUNT = 4; // Adjust based on device cores
+let resamplerWorkers = [];
 let resamplerCancelToken = { cancelled: false };
+let workerQueue = [];
+let activeWorkers = 0;
+let activeTasks = new Map(); // worker -> { reject, resolve }
+let currentUpscaleController = null; // AbortController for current upscale operation
 
-function createResamplerWorker() {
-  if (resamplerWorker) return resamplerWorker;
-  resamplerWorker = new Worker('/upscale-worker.js');
-  return resamplerWorker;
+// Memory management: estimate bytes needed for a task (input + intermediate + output Float32Arrays)
+function estimateTaskMemory(srcW, srcH, dstW, dstH) {
+  const inputBytes = srcW * srcH * 4 * 4; // Float32Array = 4 bytes per element
+  const outputBytes = dstW * dstH * 4 * 4;
+  // Intermediate buffers in worker (horizontal + vertical passes)
+  const intermediateBytes = Math.max(srcW, dstW) * Math.max(srcH, dstH) * 4 * 4 * 2;
+  return inputBytes + outputBytes + intermediateBytes;
 }
 
-function terminateResamplerWorker(){
-  if(resamplerWorker){
-    resamplerWorker.terminate();
-    resamplerWorker = null;
+// Max memory per worker (adjust based on device) - 100MB default
+const MAX_WORKER_MEMORY = 100 * 1024 * 1024;
+// Max total memory for all active workers
+const MAX_TOTAL_MEMORY = 300 * 1024 * 1024;
+
+function initWorkerPool() {
+  if (resamplerWorkers.length > 0) return;
+  for (let i = 0; i < WORKER_COUNT; i++) {
+    const worker = new Worker('/upscale-worker.js');
+    worker.idle = true;
+    resamplerWorkers.push(worker);
   }
 }
 
-function upscaleInWorker(srcCanvas, dstW, dstH, kernel, progressCb){
-  return new Promise((resolve, reject) => {
-    const worker = createResamplerWorker();
+function getIdleWorker() {
+  return resamplerWorkers.find(w => w.idle);
+}
+
+function getMaxParallelWorkers(srcW, srcH, dstW, dstH) {
+  const taskMem = estimateTaskMemory(srcW, srcH, dstW, dstH);
+  const byWorkerLimit = Math.max(1, Math.floor(MAX_WORKER_MEMORY / taskMem));
+  const byTotalLimit = Math.max(1, Math.floor(MAX_TOTAL_MEMORY / taskMem));
+  return Math.min(WORKER_COUNT, byWorkerLimit, byTotalLimit);
+}
+
+function upscaleInWorker(srcCanvas, dstW, dstH, kernel, progressCb, useGPU = true, signal) {
+  return new Promise(async (resolve, reject) => {
+    // Try GPU upscaler first if available and enabled
+    if (useGPU && gpuUpscaler && gpuUpscaler.backend !== 'cpu') {
+      try {
+        console.log('[Upscale] Using GPU backend:', gpuUpscaler.backend, '| kernel:', kernel, '| src:', srcCanvas.width, 'x', srcCanvas.height, '→ dst:', dstW, 'x', dstH);
+        const resultCanvas = await gpuUpscaler.upscale(srcCanvas, dstW, dstH, kernel, progressCb, signal);
+        resolve(resultCanvas);
+        return;
+      } catch (gpuErr) {
+        console.warn('[Upscale] GPU upscale failed, falling back to CPU:', gpuErr);
+        // Fall through to CPU
+      }
+    }
+
+    // Check for cancellation before CPU fallback
+    if (signal?.aborted) {
+      reject(new Error('Cancelled'));
+      return;
+    }
+
+    // CPU fallback
+    initWorkerPool();
     resamplerCancelToken.cancelled = false;
 
     const ctx = srcCanvas.getContext('2d');
@@ -5245,35 +5679,122 @@ function upscaleInWorker(srcCanvas, dstW, dstH, kernel, progressCb){
     const floatData = new Float32Array(srcData.length);
     for(let i = 0; i < srcData.length; i++) floatData[i] = srcData[i];
 
-    worker.onmessage = function(e){
-      const msg = e.data;
-      if(msg.type === 'progress'){
-        if(progressCb) progressCb(msg.progress);
-      }else if(msg.type === 'done'){
-        const resultCanvas = document.createElement('canvas');
-        resultCanvas.width = msg.dstW;
-        resultCanvas.height = msg.dstH;
-        const resultCtx = resultCanvas.getContext('2d');
-        const imageData = new ImageData(new Uint8ClampedArray(msg.data), msg.dstW, msg.dstH);
-        resultCtx.putImageData(imageData, 0, 0);
-        resolve(resultCanvas);
-      }else if(msg.type === 'error'){
-        reject(new Error(msg.error));
-      }
-    };
+    console.log('[Upscale] Dispatching kernel (CPU):', kernel, '| src:', srcW, 'x', srcH, '→ dst:', dstW, 'x', dstH);
 
-    worker.postMessage({
-      srcData: floatData,
-      srcW, srcH,
-      dstW, dstH,
-      kernel,
-      cancelToken: resamplerCancelToken
-    }, [floatData.buffer]);
+    const task = { floatData, srcW, srcH, dstW, dstH, kernel, progressCb, resolve, reject };
+
+    const worker = getIdleWorker();
+    if (worker) {
+      runTaskOnWorker(worker, task);
+    } else {
+      workerQueue.push(task);
+    }
   });
 }
 
-function cancelUpscale(){
+function runTaskOnWorker(worker, task) {
+  worker.idle = false;
+  activeWorkers++;
+
+  const { floatData, srcW, srcH, dstW, dstH, kernel, progressCb, resolve, reject } = task;
+
+  // Track active task for cancellation
+  activeTasks.set(worker, { resolve, reject });
+
+  worker.onmessage = function(e) {
+    const msg = e.data;
+    if (msg.type === 'progress') {
+      if (progressCb) progressCb(msg.progress);
+    } else if (msg.type === 'done') {
+      const resultCanvas = document.createElement('canvas');
+      resultCanvas.width = msg.dstW;
+      resultCanvas.height = msg.dstH;
+      const resultCtx = resultCanvas.getContext('2d');
+      const imageData = new ImageData(new Uint8ClampedArray(msg.data), msg.dstW, msg.dstH);
+      resultCtx.putImageData(imageData, 0, 0);
+      worker.idle = true;
+      activeWorkers--;
+      activeTasks.delete(worker);
+      resolve(resultCanvas);
+      processQueue();
+    } else if (msg.type === 'error') {
+      worker.idle = true;
+      activeWorkers--;
+      activeTasks.delete(worker);
+      console.error('[Upscale] Worker error:', msg.error);
+      reject(new Error(msg.error));
+      processQueue();
+    }
+  };
+
+  worker.onerror = function(e) {
+    worker.idle = true;
+    activeWorkers--;
+    const task = activeTasks.get(worker);
+    if (task) {
+      activeTasks.delete(worker);
+      task.reject(new Error('Worker error: ' + e.message));
+    }
+    processQueue();
+  };
+
+  worker.postMessage({
+    srcData: floatData,
+    srcW, srcH,
+    dstW, dstH,
+    kernel,
+    cancelToken: resamplerCancelToken
+  }, [floatData.buffer]);
+}
+
+function processQueue() {
+  if (workerQueue.length === 0) return;
+  const worker = getIdleWorker();
+  if (!worker) return;
+
+  // Check memory limit before starting next task
+  const task = workerQueue[0]; // peek
+  if (task) {
+    const maxParallel = getMaxParallelWorkers(task.srcW, task.srcH, task.dstW, task.dstH);
+    if (activeWorkers >= maxParallel) {
+      return; // Wait for a worker to finish
+    }
+  }
+
+  const nextTask = workerQueue.shift();
+  runTaskOnWorker(worker, nextTask);
+}
+
+function cancelUpscale() {
   resamplerCancelToken.cancelled = true;
+  // Abort current upscale operation (GPU + CPU)
+  if (currentUpscaleController) {
+    currentUpscaleController.abort();
+    currentUpscaleController = null;
+  }
+  // Reject all active tasks first (so their promises settle)
+  activeTasks.forEach((task, worker) => {
+    task.reject(new Error('Cancelled'));
+  });
+  activeTasks.clear();
+  // Terminate all active workers
+  resamplerWorkers.forEach(w => {
+    if (!w.idle) {
+      w.terminate();
+    }
+  });
+  resamplerWorkers = [];
+  activeWorkers = 0;
+  // Cancel all queued tasks
+  workerQueue.forEach(task => task.reject(new Error('Cancelled')));
+  workerQueue = [];
+  // Reinitialize worker pool for future use
+  initWorkerPool();
+}
+
+function terminateWorkerPool() {
+  resamplerWorkers.forEach(w => w.terminate());
+  resamplerWorkers = [];
 }
 
 function cancelTexUpscale(){
@@ -5286,11 +5807,254 @@ function cancelTexUpscale(){
   if(st) st.textContent = '✕ Upscale cancelled';
 }
 
+// Download all selected upscaled maps as ZIP (uses already-upscaled canvases)
+async function downloadUpscaledMaps(){
+  if(!texCanvas){
+    alert("Upload texture terlebih dahulu sebelum download.");
+    return;
+  }
+  const upscaleOpts = window.texUpscale ? window.texUpscale.getOpts() : null;
+  if(!upscaleOpts || upscaleOpts.mode === 'off'){
+    alert("Pilih mode upscale terlebih dahulu (bukan 'Off').");
+    return;
+  }
+
+  const status = document.getElementById("tex-status");
+  status.textContent = "Preparing download...";
+
+  // Get target maps from new UI
+  const targetsSelect = document.getElementById('tex-upscale-targets');
+  const targetMaps = targetsSelect ? targetsSelect.value : 'all';
+
+  // Get the canvas IDs that were upscaled (canvases already have upscaled data from applyTexUpscale)
+  const canvasIds = getTargetCanvasIds(targetMaps);
+
+  // Create ZIP from the already-upscaled canvases
+  const JSZip = window.JSZip;
+  if(!JSZip){
+    status.textContent = "JSZip not loaded";
+    return;
+  }
+  const zip = new JSZip();
+  let dstW = 0, dstH = 0;
+  try {
+    // Ensure upscale is applied before downloading
+    await ensureUpscaled(targetMaps);
+    for(const canvasId of canvasIds){
+      const canvas = document.getElementById(canvasId);
+      if(!canvas) continue;
+      // Debug: log canvas info
+      console.log('[Download] Canvas:', canvasId, 'size:', canvas.width, 'x', canvas.height);
+      const ctx = canvas.getContext('2d');
+      const imgData = ctx.getImageData(0, 0, Math.min(10, canvas.width), Math.min(10, canvas.height));
+      console.log('[Download] First 10x10 pixels:', imgData.data.slice(0, 40));
+      // Use first canvas dimensions for filename
+      if(dstW === 0){ dstW = canvas.width; dstH = canvas.height; }
+      const mapId = canvasId.replace('canvas-', '');
+      const blob = await new Promise(r => canvas.toBlob(r, "image/png"));
+      if(!blob){ console.error('[Download] toBlob returned null for', canvasId); continue; }
+      console.log('[Download] Blob size:', blob.size, 'type:', blob.type);
+      zip.file(texOriginalName + "_" + mapId + ".png", blob);
+    }
+    const content = await zip.generateAsync({type:"blob", compression:"DEFLATE", compressionOptions:{level:6}});
+    const a = Object.assign(document.createElement("a"),{
+      href: URL.createObjectURL(content),
+      download: texOriginalName + "_upscaled_" + dstW + "x" + dstH + ".zip"
+    });
+    a.click(); URL.revokeObjectURL(a.href);
+    status.textContent = "✓ Upscaled maps downloaded!";
+  } catch(e) {
+    console.error('[Download Upscaled] Error:', e);
+    status.textContent = "✕ Error: " + e.message;
+  }
+}
+
+// Download single upscaled map (uses already-upscaled canvas)
+async function downloadSingleUpscaledMap(){
+  if(!texCanvas){
+    alert("Upload texture terlebih dahulu sebelum download.");
+    return;
+  }
+  const upscaleOpts = window.texUpscale ? window.texUpscale.getOpts() : null;
+  if(!upscaleOpts || upscaleOpts.mode === 'off'){
+    alert("Pilih mode upscale terlebih dahulu (bukan 'Off').");
+    return;
+  }
+
+  // Use the single map dropdown in upscale card
+  const singleSelect = document.getElementById("tex-upscale-single-map");
+  if(!singleSelect){
+    alert("Map dropdown not found.");
+    return;
+  }
+  const mapId = singleSelect.value;
+
+  const status = document.getElementById("tex-status");
+  status.textContent = "Preparing download...";
+
+  try {
+    // Ensure upscale is applied before downloading
+    await ensureUpscaled(mapId);
+
+    // Get the already-upscaled canvas from DOM
+    const canvas = document.getElementById('canvas-' + mapId);
+    if(!canvas){
+      throw new Error("Canvas not found for map: " + mapId);
+    }
+    const dstW = canvas.width;
+    const dstH = canvas.height;
+
+    // Debug: log canvas info
+    console.log('[Download Single] Canvas: canvas-' + mapId, 'size:', dstW, 'x', dstH);
+    const ctx = canvas.getContext('2d');
+    const imgData = ctx.getImageData(0, 0, Math.min(10, dstW), Math.min(10, dstH));
+    console.log('[Download Single] First 10x10 pixels:', imgData.data.slice(0, 40));
+
+    const blob = await new Promise(r => canvas.toBlob(r, "image/png"));
+    if(!blob){ console.error('[Download Single] toBlob returned null'); status.textContent = "✕ Blob is null"; return; }
+    console.log('[Download Single] Blob size:', blob.size, 'type:', blob.type);
+    const a = Object.assign(document.createElement("a"),{
+      href: URL.createObjectURL(blob),
+      download: texOriginalName + "_" + mapId + "_upscaled_" + dstW + "x" + dstH + ".png"
+    });
+    a.click(); URL.revokeObjectURL(a.href);
+    status.textContent = `✓ ${mapId} upscaled (${dstW}x${dstH}) downloaded!`;
+  } catch(e) {
+    console.error('[Download Single] Error:', e);
+    status.textContent = "✕ Error: " + e.message;
+  }
+}
+
+// Helper: visible status bar for Texture tab
+function setTexStatus(text, type){
+  const bar = document.getElementById('tex-main-status');
+  const textEl = document.getElementById('tex-main-status-text');
+  const hiddenEl = document.getElementById('tex-status'); // mirror for old code
+  if(textEl){
+    textEl.textContent = text;
+    textEl.className = 'tex-status-text ' + (type || '');
+    if(type === 'loading'){
+      textEl.innerHTML = '<div class="tex-spinner" style="width:14px;height:14px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin 1s linear infinite;display:inline-block;margin-right:8px;vertical-align:middle"></div>' + text;
+    }
+  }
+  if(bar) bar.style.display = 'flex';
+  if(hiddenEl) hiddenEl.textContent = text;
+}
+
+function resetTextureState(){
+  // Clear working canvases
+  texCanvas = null;
+  window.texCanvas = null;
+  window.texOriginalImg = null;
+  window.texOriginalUrl = null;
+  window.texOriginalName = null;
+  texBaseData = {};
+  texCurrentSettings = {};
+
+  // Clear map canvases (albedo, normal, roughness, etc.) to prevent stale data showing in upscaler
+  const mapCanvasIds = ['canvas-albedo', 'canvas-normal', 'canvas-roughness', 'canvas-ao', 'canvas-emissive', 'canvas-curvature', 'canvas-specular', 'canvas-bump', 'canvas-metallic', 'canvas-alpha'];
+  mapCanvasIds.forEach(id => {
+    const canvas = document.getElementById(id);
+    if (canvas) {
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      canvas.width = 1;
+      canvas.height = 1;
+      canvas.style.display = 'none';
+    }
+  });
+
+  // Hide map grid, download, upscale sections
+  document.getElementById('tex-section-maps').style.display = 'none';
+  document.getElementById('tex-section-download').style.display = 'none';
+  document.getElementById('tex-section-upscale').style.display = 'none';
+  document.getElementById('tex-section-hero').style.display = 'none';
+
+  // Hide bake sections
+  ['tex-bake-prisma','tex-bake-blender','tex-bake-studio','tex-bake-unreal'].forEach(id => {
+    const el = document.getElementById(id);
+    if(el) el.style.display = 'none';
+  });
+
+  // Reset upload zone
+  const zone = document.getElementById('tex-upload-zone');
+  const info = document.getElementById('tex-file-info');
+  if(zone) zone.classList.remove('has-file');
+  if(info) info.style.display = 'none';
+
+  // Reset source preview
+  const placeholder = document.getElementById('tex-source-placeholder');
+  const canvas = document.getElementById('tex-source-canvas');
+  if(placeholder) placeholder.style.display = 'flex';
+  if(canvas){ canvas.style.display = 'none'; canvas.width = 1; canvas.height = 1; }
+  document.getElementById('tex-source-dims').textContent = '—';
+  document.getElementById('tex-source-size').textContent = '—';
+  document.getElementById('tex-source-format').textContent = '—';
+
+  // Reset hero preview
+  const heroPlaceholder = document.getElementById('tex-hero-placeholder');
+  const heroCanvas = document.getElementById('canvas-hero-preview');
+  if(heroPlaceholder) heroPlaceholder.style.display = 'flex';
+  if(heroCanvas){ heroCanvas.style.display = 'none'; heroCanvas.width = 1; heroCanvas.height = 1; }
+  document.getElementById('tex-hero-label').style.display = 'none';
+
+  // Reset generate button
+  document.getElementById('tex-btn-generate').disabled = true;
+  document.getElementById('tex-btn-generate').innerHTML = '<span>⚙</span> <span data-t-id="GENERATE MAPS" data-t-en="GENERATE MAPS">GENERATE MAPS</span>';
+
+  // Reset status
+  const bar = document.getElementById('tex-main-status');
+  if(bar) bar.style.display = 'none';
+  const hiddenEl = document.getElementById('tex-status');
+  if(hiddenEl) hiddenEl.textContent = '';
+
+  // Reset upscale simple mode to off
+  const simpleMode = document.getElementById('tex-upscale-simple');
+  if(simpleMode) simpleMode.value = 'off';
+  const customSimple = document.getElementById('tex-upscale-custom-simple');
+  if(customSimple) customSimple.style.display = 'none';
+}
+
+// Download all maps as ZIP (original resolution, no upscale)
+async function downloadAllMapsZip(){
+  if(!texCanvas){
+    alert("Upload texture terlebih dahulu sebelum download.");
+    return;
+  }
+  const status = document.getElementById("tex-status");
+  status.textContent = "Generating ZIP...";
+
+  const JSZip = window.JSZip;
+  if(!JSZip){
+    status.textContent = "JSZip not loaded";
+    return;
+  }
+  const zip = new JSZip();
+  const ids = ["albedo","normal","roughness","ao","emissive","curvature","specular","bump","metallic","alpha"];
+  for(const id of ids){
+    const c = document.getElementById("canvas-"+id);
+    if(!c) continue;
+    const blob = await new Promise(r=>c.toBlob(r,"image/png"));
+    zip.file(texOriginalName+"_"+id+".png", blob);
+  }
+  const content = await zip.generateAsync({type:"blob", compression:"DEFLATE", compressionOptions:{level:6}});
+  const a = Object.assign(document.createElement("a"),{
+    href: URL.createObjectURL(content),
+    download: texOriginalName+"_maps.zip"
+  });
+  a.click(); URL.revokeObjectURL(a.href);
+  status.textContent = "✓ All maps downloaded!";
+}
+
 function loadTexture(event){
   const file = event.target.files[0];
   if(!file) return;
   texOriginalName = file.name.replace(/\.[^/.]+$/, "").replace(/[^a-zA-Z0-9_\-]/g, "_") || "texture";
-  document.getElementById("tex-status").textContent = "Loading texture...";
+  setTexStatus('Loading texture...', 'loading');
+
+  // Reset previous state when loading new texture
+  resetTextureState();
+
   const img = new Image();
   const url = URL.createObjectURL(file);
   img.onload = function(){
@@ -5299,24 +6063,57 @@ function loadTexture(event){
       document.getElementById("texwarn-body").innerHTML =
         'Texture ini berukuran <strong>'+img.width+'x'+img.height+'</strong> (4K+). Generate 9 map sekaligus di resolusi ini bisa bikin device kamu <strong>lag</strong> dan preview <strong>loading lambat</strong>, terutama di HP dengan spesifikasi standar.<br><br>Rekomendasi: gunakan resolusi 1K-2K untuk performa terbaik. Tapi kamu tetap bisa lanjut kalau device kamu mumpuni.';
       document.getElementById("texwarn-overlay").style.display = "flex";
-      document.getElementById("tex-status").textContent = "⚠ Menunggu konfirmasi...";
+      setTexStatus('⚠ Menunggu konfirmasi...', 'warning');
       texwarnActiveFor = 'import';
       return;
     }
     // Reset upscale to Off for each new texture UNLESS auto-upscale is enabled
     const upscaleModeEl = document.getElementById('tex-upscale-mode');
     const upscaleAutoEl = document.getElementById('tex-upscale-auto');
+    const upscaleSimpleEl = document.getElementById('tex-upscale-simple');
+    if(upscaleSimpleEl && (!upscaleAutoEl || !upscaleAutoEl.checked)){
+      upscaleSimpleEl.value = 'off';
+    }
     if(upscaleModeEl && (!upscaleAutoEl || !upscaleAutoEl.checked)){
       upscaleModeEl.value = 'off';
     }
-    // Show upscale card for all textures
-    if(window.texUpscale) window.texUpscale.showCard(img.width, img.height);
     // Store original for re-processing with different upscale settings
     window.texOriginalImg = img;
     window.texOriginalUrl = url;
-    finishLoadTexture(img, url);
+    window.texOriginalName = texOriginalName;
+
+    // Create working canvas immediately (normal path)
+    createWorkingCanvas(img, url);
+
+    // Update source preview (new UI) - enables GENERATE MAPS button
+    updateTexSourcePreview(img, file);
+
+    // Show upscale section for all textures (new UI)
+    document.getElementById('tex-section-upscale').style.display = 'block';
+
+    // Auto-generate maps and upscale on import if "Auto-upscale on Import" is checked
+    const autoUpscaleEl = document.getElementById('tex-upscale-auto');
+    if (autoUpscaleEl && autoUpscaleEl.checked) {
+      generateTexMaps();
+    }
   };
   img.src = url;
+}
+
+function createWorkingCanvas(img, url){
+  // Create canvas at original resolution (no upscaling in loadTexture)
+  const canvas = document.createElement('canvas');
+  canvas.width = img.width;
+  canvas.height = img.height;
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(img, 0, 0);
+
+  texCanvas = canvas;
+  window.texCanvas = canvas;
+  URL.revokeObjectURL(url);
+
+  setTexStatus('Texture loaded: '+img.width+'x'+img.height, 'success');
+  // Enable GENERATE MAPS button (already done in updateTexSourcePreview)
 }
 async function finishLoadTexture(img, url){
   // Get upscale options
@@ -5330,6 +6127,11 @@ async function finishLoadTexture(img, url){
     finalH = size.h;
   }
 
+  // Check if we should upscale source (all maps) or specific maps
+  const targetMaps = upscaleOpts?.targetMaps || 'all';
+  const upscaleSource = targetMaps === 'all';
+  const doUpscale = upscaleOpts && (finalW !== img.width || finalH !== img.height);
+
   let texCanvasResult;
 
   // UI elements for cancel button
@@ -5337,14 +6139,12 @@ async function finishLoadTexture(img, url){
   const cancelBtn = document.getElementById('tex-upscale-cancel');
   const st = document.getElementById("tex-status");
 
-  if(upscaleOpts && (finalW !== img.width || finalH !== img.height)){
-    // Upscale using Web Worker
-    st.innerHTML = '<div class="tex-loading-wrap"><div class="tex-spinner"></div><div class="tex-loading-text"><span data-t-id="Upscaling texture..." data-t-en="Upscaling texture...">Upscaling texture...</span></div></div>';
-    // Show cancel button, hide apply button
+  if(upscaleSource && doUpscale){
+    // Upscale source (all maps) - current behavior
+    setTexStatus('Upscaling texture...', 'loading');
     if(applyBtn) applyBtn.style.display = 'none';
     if(cancelBtn) cancelBtn.style.display = 'block';
 
-    // Create temporary canvas with source image
     const srcCanvas = document.createElement('canvas');
     srcCanvas.width = img.width;
     srcCanvas.height = img.height;
@@ -5354,11 +6154,10 @@ async function finishLoadTexture(img, url){
     try{
       texCanvasResult = await upscaleInWorker(srcCanvas, finalW, finalH, upscaleOpts.filter || 'lanczos3', (progress) => {
         const pct = Math.round(progress * 50);
-        st.innerHTML = '<div class="tex-loading-wrap"><div class="tex-spinner"></div><div class="tex-loading-text">Upscaling: ' + pct + '%</div></div>';
-      });
+        setTexStatus('Upscaling: ' + pct + '%', 'loading');
+      }, upscaleOpts.useGPU);
     }catch(err){
-      // Fallback to canvas drawImage
-      console.warn('Worker upscale failed, falling back:', err);
+      console.warn('⚠️ Worker upscale failed, falling back to browser scaling:', err);
       texCanvasResult = document.createElement('canvas');
       texCanvasResult.width = finalW;
       texCanvasResult.height = finalH;
@@ -5367,28 +6166,225 @@ async function finishLoadTexture(img, url){
       ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(img, 0, 0, finalW, finalH);
     }
-    // Hide cancel button, show apply button (after upscale completes or fails)
     if(applyBtn) applyBtn.style.display = 'block';
     if(cancelBtn) cancelBtn.style.display = 'none';
   }else{
-    // No upscaling needed
+    // No source upscaling - use original resolution
     texCanvasResult = document.createElement('canvas');
-    texCanvasResult.width = finalW;
-    texCanvasResult.height = finalH;
+    texCanvasResult.width = img.width;
+    texCanvasResult.height = img.height;
     const ctx = texCanvasResult.getContext('2d');
     ctx.drawImage(img, 0, 0);
   }
 
   texCanvas = texCanvasResult;
+  window.texCanvas = texCanvasResult;
   URL.revokeObjectURL(url);
 
-  st.innerHTML = '<div class="tex-loading-wrap"><div class="tex-spinner"></div><div class="tex-loading-text">Generating 10 texture maps ('+finalW+'x'+finalH+')... Mohon tunggu, jangan tutup halaman.</div></div>';
+  setTexStatus('Generating maps ('+texCanvas.width+'x'+texCanvas.height+')...', 'loading');
 
-  setTimeout(() => {
+  setTimeout(async () => {
     generateMaps(texCanvas);
     document.getElementById("tex-result").style.display = "block";
-    st.textContent = "✓ Texture loaded: "+finalW+"x"+finalH + (upscaleOpts ? " (upscaled from "+img.width+"x"+img.height+")" : "");
+
+    // Show maps and download sections (matching generateTexMaps behavior)
+    document.getElementById('tex-section-maps').style.display = 'block';
+    document.getElementById('tex-section-download').style.display = 'block';
+    document.getElementById('tex-section-upscale').style.display = 'block';
+    populateTexMapGrid();
+
+    // If specific maps need upscaling, do it after generation
+    if(!upscaleSource && doUpscale){
+      await upscaleSelectedMaps(targetMaps, finalW, finalH, upscaleOpts.filter || 'lanczos3', upscaleOpts);
+      // Update texBaseData for upscaled maps so subsequent adjustments use upscaled resolution
+      const canvasIds = getTargetCanvasIds(targetMaps);
+      canvasIds.forEach(canvasId => {
+        const canvas = document.getElementById(canvasId);
+        if (canvas) {
+          const key = canvasId.replace('canvas-', '');
+          const ctx = canvas.getContext('2d');
+          texBaseData[key] = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        }
+      });
+      populateTexMapGrid();
+      setTexStatus('✓ Texture loaded: '+texCanvas.width+'x'+texCanvas.height + ' (selected maps upscaled to '+finalW+'x'+finalH+')', 'success');
+    } else {
+      setTexStatus('✓ Texture loaded: '+texCanvas.width+'x'+texCanvas.height + (upscaleOpts ? ' (upscaled from '+img.width+'x'+img.height+')' : ''), 'success');
+    }
   }, 50);
+}
+
+// Upscale specific maps after generation (CONTROLLED PARALLEL)
+async function upscaleSelectedMaps(targetMaps, dstW, dstH, filter, upscaleOpts = {}){
+  const st = document.getElementById("tex-status");
+  const applyBtn = document.getElementById('tex-upscale-apply');
+  const cancelBtn = document.getElementById('tex-upscale-cancel');
+  const progressCb = upscaleOpts.progressCb;
+
+  // Create AbortController for this upscale operation
+  currentUpscaleController = new AbortController();
+  const signal = currentUpscaleController.signal;
+
+  const chainFilter = upscaleOpts.chainFilter;
+  const filter2 = upscaleOpts.filter2;
+  const totalPasses = chainFilter && filter2 !== 'none' ? 2 : 1;
+
+  // Use progressCb if provided, otherwise fall back to old status element
+  function updateStatus(htmlOrText, isHtml = true) {
+    if (progressCb) {
+      // progressCb receives percentage, but we need to handle initial/complete differently
+      // For initial spinner, we can't use progressCb easily, so use st directly as fallback
+      if (isHtml) {
+        st.innerHTML = htmlOrText;
+      } else {
+        st.textContent = htmlOrText;
+      }
+    } else {
+      if (isHtml) {
+        st.innerHTML = htmlOrText;
+      } else {
+        st.textContent = htmlOrText;
+      }
+    }
+  }
+
+  // Track if operation was cancelled
+  let wasCancelled = false;
+
+  updateStatus('<div class="tex-loading-wrap"><div class="tex-spinner"></div><div class="tex-loading-text"><span data-t-id="Upscaling selected maps..." data-t-en="Upscaling selected maps...">Upscaling selected maps...</span></div></div>');
+  if(applyBtn) applyBtn.style.display = 'none';
+  if(cancelBtn) cancelBtn.style.display = 'block';
+
+  // Determine which canvases to upscale
+  const canvasIds = getTargetCanvasIds(targetMaps);
+  if (canvasIds.length === 0) {
+    if(applyBtn) applyBtn.style.display = 'block';
+    if(cancelBtn) cancelBtn.style.display = 'none';
+    updateStatus("✓ Texture loaded: "+dstW+"x"+dstH+" (no maps to upscale)", false);
+    return;
+  }
+
+  // Use original map dimensions to estimate memory and determine concurrency
+  const firstKey = canvasIds[0].replace('canvas-', '');
+  const firstOriginalMap = texOriginalMaps[firstKey];
+  const firstCanvas = document.getElementById(canvasIds[0]);
+  const srcW = firstOriginalMap ? firstOriginalMap.width : (firstCanvas ? firstCanvas.width : dstW);
+  const srcH = firstOriginalMap ? firstOriginalMap.height : (firstCanvas ? firstCanvas.height : dstH);
+  const maxConcurrent = getMaxParallelWorkers(srcW, srcH, dstW, dstH);
+
+  let completed = 0;
+  const totalMaps = canvasIds.length * totalPasses;
+  let running = 0;
+  let index = 0;
+
+  // Process maps with controlled concurrency
+  async function processNext(pass = 1) {
+    const currentFilter = pass === 1 ? filter : filter2;
+    const passLabel = totalPasses > 1 ? ' (pass ' + pass + '/' + totalPasses + ')' : '';
+
+    while (index < canvasIds.length && running < maxConcurrent && !signal.aborted) {
+      const canvasId = canvasIds[index++];
+      const canvas = document.getElementById(canvasId);
+      if(!canvas) continue;
+
+      running++;
+
+      // Use original map data as source (prevents cumulative upscaling on repeated clicks)
+      const key = canvasId.replace('canvas-', '');
+      const originalMap = texOriginalMaps[key];
+      let srcCanvas;
+      if (originalMap) {
+        // Create source canvas from stored original map data
+        srcCanvas = document.createElement('canvas');
+        srcCanvas.width = originalMap.width;
+        srcCanvas.height = originalMap.height;
+        const srcCtx = srcCanvas.getContext('2d');
+        const imageData = new ImageData(originalMap.data, originalMap.width, originalMap.height);
+        srcCtx.putImageData(imageData, 0, 0);
+      } else {
+        // Fallback to current canvas if original not available
+        srcCanvas = document.createElement('canvas');
+        srcCanvas.width = canvas.width;
+        srcCanvas.height = canvas.height;
+        const srcCtx = srcCanvas.getContext('2d');
+        srcCtx.drawImage(canvas, 0, 0);
+      }
+
+      try {
+        const upscaledCanvas = await upscaleInWorker(srcCanvas, dstW, dstH, currentFilter, (progress) => {
+          // Don't update status if cancelled
+          if (signal?.aborted) return;
+          const pct = Math.round(((completed + progress) / totalMaps) * 100);
+          if (progressCb) {
+            progressCb(pct / 100); // progressCb expects 0-1
+          }
+          updateStatus('<div class="tex-loading-wrap"><div class="tex-spinner"></div><div class="tex-loading-text">Upscaling ' + canvasId.replace('canvas-','').toUpperCase() + passLabel + '... ' + pct + '%</div></div>');
+        }, upscaleOpts.useGPU !== false, signal);
+        canvas.width = upscaledCanvas.width;
+        canvas.height = upscaledCanvas.height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(upscaledCanvas, 0, 0);
+      } catch (err) {
+        console.warn('⚠️ Failed to upscale ' + canvasId + passLabel + ':', err);
+      } finally {
+        completed++;
+        running--;
+        // Process next in queue
+        if (index < canvasIds.length) {
+          await processNext(pass);
+        }
+      }
+    }
+
+    // If this pass is done and there's a second pass, start it
+    if (pass === 1 && totalPasses > 1) {
+      index = 0;
+      await processNext(2);
+    }
+  }
+
+  // Start initial batch
+  await processNext();
+
+  // Wait for all to complete, but check for cancellation
+  while (completed < totalMaps && !signal.aborted) {
+    await new Promise(r => setTimeout(r, 50));
+  }
+
+  // If cancelled, show cancelled message and throw
+  if (signal.aborted) {
+    wasCancelled = true;
+    if(applyBtn) applyBtn.style.display = 'block';
+    if(cancelBtn) cancelBtn.style.display = 'none';
+    const cancelledMsg = "✕ Upscale cancelled";
+    updateStatus(cancelledMsg, false);
+    if (typeof setTexStatus === 'function') {
+      setTexStatus(cancelledMsg, 'error');
+    }
+    throw new Error('Cancelled');
+  }
+
+  if(applyBtn) applyBtn.style.display = 'block';
+  if(cancelBtn) cancelBtn.style.display = 'none';
+
+  const successMsg = "✓ Texture loaded: "+dstW+"x"+dstH+" (selected maps upscaled)";
+  updateStatus(successMsg, false);
+  // Also update via setTexStatus to ensure new status bar is in sync
+  if (typeof setTexStatus === 'function') {
+    setTexStatus(successMsg, 'success');
+  }
+}
+
+function getTargetCanvasIds(targetMaps){
+  const map = {
+    'all': ['canvas-albedo', 'canvas-normal', 'canvas-roughness', 'canvas-ao', 'canvas-emissive', 'canvas-curvature', 'canvas-specular', 'canvas-bump', 'canvas-metallic', 'canvas-alpha'],
+    'albedo': ['canvas-albedo'],
+    'normal': ['canvas-normal'],
+    'albedo-normal': ['canvas-albedo', 'canvas-normal'],
+    'color': ['canvas-albedo', 'canvas-emissive', 'canvas-specular'],
+    'data': ['canvas-normal', 'canvas-roughness', 'canvas-ao', 'canvas-curvature', 'canvas-bump', 'canvas-metallic', 'canvas-alpha']
+  };
+  return map[targetMaps] || [];
 }
 function cancelTexWarn(){
   document.getElementById("texwarn-overlay").style.display = "none";
@@ -5396,20 +6392,6 @@ function cancelTexWarn(){
   pendingTexImg = null; pendingTexUrl = null;
   document.getElementById("tex-status").textContent = "Dibatalkan.";
   document.getElementById("tex-input").value = "";
-}
-
-// Re-process texture with current upscale settings
-function applyTexUpscale(){
-  if(!texCanvas) return; // No texture loaded
-  const upscaleOpts = window.texUpscale ? window.texUpscale.getOpts() : null;
-  if(!upscaleOpts){
-    document.getElementById("tex-status").textContent = "No upscale selected.";
-    return;
-  }
-  // Re-run finishLoadTexture logic but keep the original image
-  // We need the original image - store it when first loaded
-  if(!window.texOriginalImg) return;
-  finishLoadTexture(window.texOriginalImg, window.texOriginalUrl);
 }
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -5432,515 +6414,187 @@ document.addEventListener("DOMContentLoaded", () => {
     texwarnActiveFor = null;
   };
   document.getElementById("texwarn-continue-btn").addEventListener("click", originalContinueHandler);
-
-  // Upscale UI logic
-  const upscaleMode = document.getElementById('tex-upscale-mode');
-  const upscaleApplies = document.getElementById('tex-upscale-applies');
-  const upscaleCustom = document.getElementById('tex-upscale-custom');
-  const upscaleCustomW = document.getElementById('tex-upscale-custom-w');
-  const upscaleCustomH = document.getElementById('tex-upscale-custom-h');
-  const upscaleLock = document.getElementById('tex-upscale-lock');
-  const upscaleFilter = document.getElementById('tex-upscale-filter');
-  const upscaleSnap = document.getElementById('tex-upscale-snap');
-  const upscalePreset = document.getElementById('tex-upscale-preset');
-  const upscaleEwa = document.getElementById('tex-upscale-ewa');
-  const upscaleAuto = document.getElementById('tex-upscale-auto');
-  const upscalePreview = document.getElementById('tex-upscale-preview');
-  const upscaleCard = document.getElementById('tex-upscale-card');
-
-  let texSourceWidth = 0;
-  let texSourceHeight = 0;
-  let lastSafeMode = 'off';
-
-  // Load auto-upscale preference from localStorage
-  if(upscaleAuto){
-    const savedAuto = localStorage.getItem('tex_upscale_auto');
-    if(savedAuto !== null){
-      upscaleAuto.checked = savedAuto === 'true';
-    }
-    upscaleAuto.addEventListener('change', function(){
-      localStorage.setItem('tex_upscale_auto', upscaleAuto.checked.toString());
-    });
-  }
-
-  function updateUpscalePreview(){
-    if(!texSourceWidth || !texSourceHeight){ return; }
-    const modeVal = upscaleMode.value;
-    if(modeVal === 'off'){
-      upscalePreview.textContent = '';
-      return;
-    }
-    let opts = { onlyUpscale: true, snap: upscaleSnap.value };
-    if(modeVal === 'factor-custom'){
-      opts.mode = 'factor';
-      const factorCustomInput = document.getElementById('tex-upscale-factor-custom-val');
-      opts.value = parseFloat(factorCustomInput?.value) || 1;
-    }else if(modeVal.startsWith('factor-')){
-      opts.mode = 'factor';
-      opts.value = parseInt(modeVal.split('-')[1], 10);
-    }else if(modeVal.startsWith('pixels-')){
-      opts.mode = 'pixels';
-      opts.value = parseInt(modeVal.split('-')[1], 10);
-      opts.appliesTo = upscaleApplies.value;
-    }else if(modeVal === 'custom'){
-      opts.mode = 'custom';
-      opts.customW = parseInt(upscaleCustomW.value, 10) || texSourceWidth;
-      opts.customH = parseInt(upscaleCustomH.value, 10) || texSourceHeight;
-      opts.lockAspect = upscaleLock.checked;
-    }
-    const res = computeUpscaleSize(texSourceWidth, texSourceHeight, opts);
-    const mp = (res.w * res.h / 1000000).toFixed(2);
-    const mbPerMap = (res.w * res.h * 4 / 1048576).toFixed(1);
-    const mbTen = (res.w * res.h * 4 * 10 / 1048576).toFixed(1);
-    const cappedNote = res.capped ? ' ⚠ ' + (res.reason || 'may fail') : '';
-    upscalePreview.innerHTML = '<span data-t-id="Output" data-t-en="Output">Output</span>: ' + res.w + 'x' + res.h + ' (' + mp + ' MP, ~' + mbPerMap + ' MB/map, ~' + mbTen + ' MB/10 maps)' + cappedNote;
-
-    // Check for high-upscale warning conditions (soft limits)
-    const longSide = Math.max(res.w, res.h);
-    const isHighUpscale = longSide >= UPSCALE_MAX_LONG_SIDE || res.w * res.h >= UPSCALE_MAX_PIXELS || res.capped;
-    if(isHighUpscale){
-      const sizeKey = res.w + 'x' + res.h;
-      if(!upscaleConfirmedSizes.has(sizeKey)){
-        showHighUpscaleWarning(res, sizeKey);
-      }
-    }
-  }
-
-  // High-upscale warning modal (reuses texwarn-overlay style)
-  const upscaleConfirmedSizes = new Set();
-  let pendingHighUpscaleResolve = null;
-
-  function showHighUpscaleWarning(res, sizeKey){
-    const modeVal = upscaleMode.value;
-    const isCustomMode = (modeVal === 'custom' || modeVal === 'factor-custom');
-
-    // For custom mode: don't reset mode/values, just warn about the cap
-    // For preset modes: revert to 'off' to prevent accidental high upscale
-    let prevMode = modeVal;
-    if(!isCustomMode){
-      upscaleMode.value = 'off';
-      onModeChange();
-    }
-
-    const mp = (res.w * res.h / 1000000).toFixed(2);
-    const mbPerMap = (res.w * res.h * 4 / 1048576).toFixed(1);
-    const mbTen = (res.w * res.h * 4 * 10 / 1048576).toFixed(1);
-
-    const warnBody = document.getElementById('texwarn-body');
-    const capNote = res.capped ? ('<p style="margin-bottom:8px;font-size:9px;color:#ffaa00"><span data-t-id="Warning" data-t-en="Warning">Warning</span>: ' + (res.reason || 'may exceed device memory') + '</p>') : '';
-    warnBody.innerHTML =
-      '<div style="text-align:center">' +
-      '<p style="margin-bottom:8px"><span data-t-id="High upscale selected" data-t-en="High upscale selected">High upscale selected</span>: <strong>' + res.w + 'x' + res.h + '</strong> (' + mp + ' MP)</p>' +
-      capNote +
-      '<p style="margin-bottom:8px;font-size:9px;color:var(--muted)"><span data-t-id="Estimated memory" data-t-en="Estimated memory">Estimated memory</span>: ~' + mbPerMap + ' MB/map, ~' + mbTen + ' MB for 10 maps</p>' +
-      '<p style="margin-bottom:12px;font-size:9px;color:#ffaa00"><span data-t-id="Risk" data-t-en="Risk">Risk</span>: <span data-t-id="Process may fail due to memory limit — if so, try a lower setting" data-t-en="Process may fail due to memory limit — if so, try a lower setting">Process may fail due to memory limit — if so, try a lower setting</span></p>' +
-      '<p style="margin-bottom:12px;font-size:9px;color:var(--accent)"><span data-t-id="Tip" data-t-en="Tip">Tip</span>: <span data-t-id="Try 2x or 2048 px for safer performance" data-t-en="Try 2x or 2048 px for safer performance">Try 2x or 2048 px for safer performance</span></p>' +
-      '</div>';
-
-    const overlay = document.getElementById('texwarn-overlay');
-    const continueBtn = document.getElementById('texwarn-continue-btn');
-
-    // Show "Choose Lower" button (only for preset modes)
-    let lowerBtn = document.getElementById('texwarn-lower-btn');
-    if(!lowerBtn){
-      lowerBtn = document.createElement('button');
-      lowerBtn.id = 'texwarn-lower-btn';
-      lowerBtn.className = 'warn-btn-continue';
-      lowerBtn.style.marginLeft = '8px';
-      lowerBtn.style.background = 'var(--btn-secondary-bg, #333)';
-      lowerBtn.style.borderColor = 'var(--border)';
-      continueBtn.parentNode.insertBefore(lowerBtn, continueBtn.nextSibling);
-    }
-    lowerBtn.style.display = isCustomMode ? 'none' : 'inline-block';
-
-    continueBtn.textContent = isCustomMode ? 'OK' : 'Continue Anyway';
-
-    // Set flag for upscale warning
-    texwarnActiveFor = 'upscale';
-    overlay.style.display = 'flex';
-
-    // One-time handlers
-    const onContinue = function(){
-      upscaleConfirmedSizes.add(sizeKey);
-      cleanup();
-      // For preset modes, re-apply the high mode
-      if(!isCustomMode){
-        upscaleMode.value = prevMode;
-        onModeChange();
-      }
-      // For custom mode: just close modal, keep user's values
-    };
-    const onLower = function(){
-      cleanup();
-      if(!isCustomMode){
-        // Revert to safe mode already done
-      }
-      // For custom mode: user keeps their values, modal just closes
-    };
-    const onKeydown = function(e){
-      if(e.key === 'Escape') onLower();
-    };
-    const onOverlayClick = function(e){
-      if(e.target === overlay) onLower();
-    };
-
-    function cleanup(){
-      overlay.style.display = 'none';
-      lowerBtn.style.display = 'none';
-      continueBtn.textContent = 'Lanjutkan Tetap'; // restore default
-      document.removeEventListener('keydown', onKeydown);
-      overlay.onclick = null;
-      continueBtn.removeEventListener('click', onContinue);
-      lowerBtn.removeEventListener('click', onLower);
-      texwarnActiveFor = null;
-    }
-
-    continueBtn.addEventListener('click', onContinue);
-    lowerBtn.addEventListener('click', onLower);
-    document.addEventListener('keydown', onKeydown);
-    overlay.onclick = onOverlayClick;
-  }
-
-  // ===== 2xSSAA Spline64 Specific Warning =====
-  // This is the HIGHEST quality upscale (2-pass: 4x up → 2x down with 4-lobe Spline64)
-  // ~4x compute cost, much higher memory during processing
-  const spline64Confirmed = new Set();
-
-  function showSpline64Warning(){
-    // Always revert filter to previous safe choice
-    const prevFilter = upscaleFilter.value;
-    // Don't auto-revert here - let the modal handle it via the "Choose Lower" button
-
-    const overlay = document.getElementById('texwarn-overlay');
-    const warnBody = document.getElementById('texwarn-body');
-    const continueBtn = document.getElementById('texwarn-continue-btn');
-
-    warnBody.innerHTML =
-      '<div style="text-align:center">' +
-      '<p style="margin-bottom:10px;color:#ff4444;font-size:12px;font-weight:700;letter-spacing:1px">⚠ USER BE ADVISED ⚠</p>' +
-      '<p style="margin-bottom:8px;font-size:10px"><span data-t-id="Maximum Quality Upscale" data-t-en="Maximum Quality Upscale">Maximum Quality Upscale</span>: <strong>2xSSAA Spline64</strong></p>' +
-      '<p style="margin-bottom:8px;font-size:9px;color:#ffaa00"><span data-t-id="Process" data-t-en="Process">Process</span>: 2-pass supersampling (4x up → 2x down with 4-lobe Spline64)</p>' +
-      '<p style="margin-bottom:8px;font-size:9px;color:#ff6666"><span data-t-id="Cost" data-t-en="Cost">Cost</span>: ~4x compute time, <strong>much higher memory</strong> during processing</p>' +
-      '<p style="margin-bottom:8px;font-size:9px;color:#ff4444"><span data-t-id="Risk" data-t-en="Risk">Risk</span>: <strong>Tab may freeze/crash on phones</strong>, desktop may lag significantly</p>' +
-      '<p style="margin-bottom:12px;font-size:9px;color:var(--accent)"><span data-t-id="Recommended" data-t-en="Recommended">Recommended</span>: Use <strong>Lanczos3</strong> or <strong>RobidouxSharp</strong> for normal upscaling</p>' +
-      '</div>';
-
-    // Show "Choose Lower" button
-    let lowerBtn = document.getElementById('texwarn-lower-btn');
-    if(!lowerBtn){
-      lowerBtn = document.createElement('button');
-      lowerBtn.id = 'texwarn-lower-btn';
-      lowerBtn.className = 'warn-btn-continue';
-      lowerBtn.style.marginLeft = '8px';
-      lowerBtn.style.background = 'var(--btn-secondary-bg, #333)';
-      lowerBtn.style.borderColor = 'var(--border)';
-      continueBtn.parentNode.insertBefore(lowerBtn, continueBtn.nextSibling);
-    }
-    lowerBtn.style.display = 'inline-block';
-
-    continueBtn.textContent = 'Continue Anyway';
-    continueBtn.style.background = '#cc3333'; // Red for danger
-
-    texwarnActiveFor = 'spline64';
-    overlay.style.display = 'flex';
-
-    // One-time handlers
-    const onContinue = function(){
-      spline64Confirmed.add('spline64-2xssaa');
-      cleanup();
-      // Keep the filter selection
-    };
-    const onLower = function(){
-      // Revert to a safe filter
-      upscaleFilter.value = 'robidouxsharp';
-      cleanup();
-      updateUpscalePreview();
-    };
-    const onKeydown = function(e){
-      if(e.key === 'Escape') onLower();
-    };
-    const onOverlayClick = function(e){
-      if(e.target === overlay) onLower();
-    };
-
-    function cleanup(){
-      overlay.style.display = 'none';
-      lowerBtn.style.display = 'none';
-      continueBtn.textContent = 'Lanjutkan Tetap';
-      continueBtn.style.background = ''; // reset
-      document.removeEventListener('keydown', onKeydown);
-      overlay.onclick = null;
-      continueBtn.removeEventListener('click', onContinue);
-      lowerBtn.removeEventListener('click', onLower);
-      texwarnActiveFor = null;
-    }
-
-    continueBtn.addEventListener('click', onContinue);
-    lowerBtn.addEventListener('click', onLower);
-    document.addEventListener('keydown', onKeydown);
-    overlay.onclick = onOverlayClick;
-  }
-
-  function onModeChange(){
-    const modeVal = upscaleMode.value;
-    const isCustom = modeVal === 'custom';
-    const isFactorCustom = modeVal === 'factor-custom';
-    const isOff = modeVal === 'off';
-    upscaleApplies.style.display = isCustom || isOff || isFactorCustom ? 'none' : 'block';
-    upscaleCustom.style.display = isCustom ? 'grid' : 'none';
-    const factorCustomRow = document.getElementById('tex-upscale-factor-custom');
-    if(factorCustomRow) factorCustomRow.style.display = isFactorCustom ? 'block' : 'none';
-    if(!isOff) lastSafeMode = modeVal;
-    if(texSourceWidth && texSourceHeight){
-      if(isCustom){
-        upscaleCustomW.value = texSourceWidth;
-        upscaleCustomH.value = texSourceHeight;
-      }
-      updateUpscalePreview();
-    }
-  }
-  upscaleMode.addEventListener('change', onModeChange);
-  upscaleApplies.addEventListener('change', updateUpscalePreview);
-  upscaleCustomW.addEventListener('input', updateUpscalePreview);
-  upscaleCustomH.addEventListener('input', updateUpscalePreview);
-  upscaleLock.addEventListener('change', updateUpscalePreview);
-  upscaleSnap.addEventListener('change', updateUpscalePreview);
-  upscaleFilter.addEventListener('change', function(){
-    if(upscaleFilter.value === 'spline64-2xssaa' || upscaleFilter.value === 'ewa-spline64-2xssaa'){
-      showSpline64Warning();
-    }
-    // When user manually changes filter, switch preset to Custom
-    if(upscalePreset.value !== 'custom'){
-      upscalePreset.value = 'custom';
-    }
-    updateUpscalePreview();
-  });
-  upscalePreset.addEventListener('change', applyPreset);
-  upscaleEwa.addEventListener('change', function(){
-    // When user manually toggles EWA, switch preset to Custom
-    if(upscalePreset.value !== 'custom'){
-      upscalePreset.value = 'custom';
-    }
-    updateUpscalePreview();
-  });
-
-  // Sync custom W/H when Lock Aspect is on
-  function syncCustomWH(sourceInput, targetInput){
-    if(!upscaleLock.checked || !texSourceWidth || !texSourceHeight) return;
-    const srcAR = texSourceWidth / texSourceHeight;
-    if(sourceInput === upscaleCustomW){
-      const w = parseInt(upscaleCustomW.value, 10);
-      if(w > 0) targetInput.value = Math.round(w / srcAR);
-    }else{
-      const h = parseInt(upscaleCustomH.value, 10);
-      if(h > 0) targetInput.value = Math.round(h * srcAR);
-    }
-  }
-  upscaleCustomW.addEventListener('input', function(){
-    syncCustomWH(upscaleCustomW, upscaleCustomH);
-    updateUpscalePreview();
-  });
-  upscaleCustomH.addEventListener('input', function(){
-    syncCustomWH(upscaleCustomH, upscaleCustomW);
-    updateUpscalePreview();
-  });
-  const factorCustomInput = document.getElementById('tex-upscale-factor-custom-val');
-  if(factorCustomInput){
-    factorCustomInput.addEventListener('input', updateUpscalePreview);
-  }
-
-  // Filter presets - applies filter, EWA, and snap settings
-  const PRESETS = {
-    photo: { filter: 'robidouxsharp', ewa: false, snap: 'none' },
-    pixelart: { filter: 'nearest', ewa: false, snap: 'none' },
-    lineart: { filter: 'catmullrom', ewa: true, snap: 'none' },
-    normal: { filter: 'spline64-2xssaa', ewa: false, snap: 'none' },
-    rotated: { filter: 'ewa-lanczos3', ewa: true, snap: 'none' }
-  };
-
-  function applyPreset(){
-    const preset = PRESETS[upscalePreset.value];
-    if(!preset) return;
-    upscaleFilter.value = preset.filter;
-    upscaleEwa.checked = preset.ewa;
-    upscaleSnap.value = preset.snap;
-    updateUpscalePreview();
-  }
-
-  // Expose for use in finishLoadTexture
-  window.texUpscale = {
-    getOpts: function(){
-      const modeVal = upscaleMode.value;
-      if(modeVal === 'off') return null;
-
-      // Determine effective filter: if EWA toggle is on, map standard filters to EWA variants
-      let filter = upscaleFilter.value;
-      if(upscaleEwa.checked){
-        const ewaMap = {
-          'lanczos3': 'ewa-lanczos3',
-          'robidouxsharp': 'ewa-robidouxsharp',
-          'catmullrom': 'ewa-robidouxsharp', // Catmull-Rom doesn't have direct EWA, use RobidouxSharp
-          'spline64': 'ewa-spline64',
-          'spline64-2xssaa': 'ewa-spline64-2xssaa'
-        };
-        filter = ewaMap[filter] || filter;
-      }
-
-      let opts = { onlyUpscale: true, snap: upscaleSnap.value, filter: filter };
-      if(modeVal === 'factor-custom'){
-        opts.mode = 'factor';
-        const factorCustomInput = document.getElementById('tex-upscale-factor-custom-val');
-        opts.value = parseFloat(factorCustomInput?.value) || 1;
-      }else if(modeVal.startsWith('factor-')){
-        opts.mode = 'factor';
-        opts.value = parseInt(modeVal.split('-')[1], 10);
-      }else if(modeVal.startsWith('pixels-')){
-        opts.mode = 'pixels';
-        opts.value = parseInt(modeVal.split('-')[1], 10);
-        opts.appliesTo = upscaleApplies.value;
-      }else if(modeVal === 'custom'){
-        opts.mode = 'custom';
-        opts.customW = parseInt(upscaleCustomW.value, 10) || texSourceWidth;
-        opts.customH = parseInt(upscaleCustomH.value, 10) || texSourceHeight;
-        opts.lockAspect = upscaleLock.checked;
-      }
-      return opts;
-    },
-    showCard: function(srcW, srcH){
-      texSourceWidth = srcW;
-      texSourceHeight = srcH;
-      upscaleCard.style.display = 'block';
-      upscaleCustomW.value = srcW;
-      upscaleCustomH.value = srcH;
-      updateUpscalePreview();
-    },
-    hideCard: function(){
-      upscaleCard.style.display = 'none';
-      upscaleMode.value = 'off';
-      texSourceWidth = 0;
-      texSourceHeight = 0;
-    },
-    getLastSafeMode: function(){ return lastSafeMode; },
-    setMode: function(mode){ upscaleMode.value = mode; onModeChange(); }
-  };
 });
 
-function generateMaps(src){
+function generateMaps(src, mode){
   const w = src.width, h = src.height;
   const ctx = src.getContext("2d");
   const data = ctx.getImageData(0,0,w,h).data;
 
-  // Albedo
-  drawToCanvas("canvas-albedo", src);
+  // DEBUG: Check source image
+  console.log('[generateMaps] src:', w, 'x', h, '| mode:', mode, '| first pixel:', data.slice(0,4));
+
+  // Determine which maps to generate based on mode
+  const generateAll = mode === 'all';
+  const generatePBR = mode === 'pbr' || generateAll;
+  const generateBasic = mode === 'basic' || generatePBR || generateAll;
+  // Custom mode would need additional UI - for now treat as all
 
   // Grayscale helper
   function gray(i){ return 0.299*data[i]+0.587*data[i+1]+0.114*data[i+2]; }
 
-  // Normal map
-  const nrm = new ImageData(w,h);
-  for(let y=0;y<h;y++){
-    for(let x=0;x<w;x++){
-      const l=gray(((y*w+Math.max(x-1,0))*4));
-      const r=gray(((y*w+Math.min(x+1,w-1))*4));
-      const u=gray(((Math.max(y-1,0)*w+x)*4));
-      const d=gray(((Math.min(y+1,h-1)*w+x)*4));
-      const nx=((l-r)/255)*0.5+0.5;
-      const ny=((u-d)/255)*0.5+0.5;
-      const i=(y*w+x)*4;
-      nrm.data[i]=nx*255; nrm.data[i+1]=ny*255; nrm.data[i+2]=255; nrm.data[i+3]=255;
-    }
+  // Albedo (always generated as base)
+  console.log('[generateMaps] Drawing albedo to canvas-albedo');
+  drawToCanvas("canvas-albedo", src);
+  const albedoCanvas = document.getElementById("canvas-albedo");
+  if (albedoCanvas) {
+    const albedoData = albedoCanvas.getContext("2d").getImageData(0,0,albedoCanvas.width,albedoCanvas.height).data;
+    const nonZero = albedoData.filter(v => v !== 0).length;
+    console.log('[generateMaps] Albedo canvas:', albedoCanvas.width, 'x', albedoCanvas.height, '| non-zero:', nonZero, '/', albedoData.length);
   }
-  putImageData("canvas-normal",nrm,w,h);
+
+  // Normal map
+  if (generateBasic) {
+    const nrm = new ImageData(w,h);
+    for(let y=0;y<h;y++){
+      for(let x=0;x<w;x++){
+        const l=gray(((y*w+Math.max(x-1,0))*4));
+        const r=gray(((y*w+Math.min(x+1,w-1))*4));
+        const u=gray(((Math.max(y-1,0)*w+x)*4));
+        const d=gray(((Math.min(y+1,h-1)*w+x)*4));
+        const nx=((l-r)/255)*0.5+0.5;
+        const ny=((u-d)/255)*0.5+0.5;
+        const i=(y*w+x)*4;
+        nrm.data[i]=nx*255; nrm.data[i+1]=ny*255; nrm.data[i+2]=255; nrm.data[i+3]=255;
+      }
+    }
+    putImageData("canvas-normal",nrm,w,h);
+  }
 
   // Roughness map (inverted grayscale)
-  const rgh = new ImageData(w,h);
-  for(let i=0;i<data.length;i+=4){
-    const g=255-gray(i);
-    rgh.data[i]=rgh.data[i+1]=rgh.data[i+2]=g; rgh.data[i+3]=255;
+  if (generateBasic) {
+    const rgh = new ImageData(w,h);
+    for(let i=0;i<data.length;i+=4){
+      const g=255-gray(i);
+      rgh.data[i]=rgh.data[i+1]=rgh.data[i+2]=g; rgh.data[i+3]=255;
+    }
+    putImageData("canvas-roughness",rgh,w,h);
   }
-  putImageData("canvas-roughness",rgh,w,h);
 
   // AO map (darkened edges)
-  const ao = new ImageData(w,h);
-  for(let y=0;y<h;y++){
-    for(let x=0;x<w;x++){
-      const i=(y*w+x)*4;
-      const c=gray(i);
-      const edge=Math.abs(c-(y>0?gray(((y-1)*w+x)*4):c))+Math.abs(c-(x>0?gray((y*w+x-1)*4):c));
-      const ao_val=Math.max(0,c-edge*2);
-      ao.data[i]=ao.data[i+1]=ao.data[i+2]=ao_val; ao.data[i+3]=255;
+  if (generatePBR) {
+    const ao = new ImageData(w,h);
+    for(let y=0;y<h;y++){
+      for(let x=0;x<w;x++){
+        const i=(y*w+x)*4;
+        const c=gray(i);
+        const edge=Math.abs(c-(y>0?gray(((y-1)*w+x)*4):c))+Math.abs(c-(x>0?gray((y*w+x-1)*4):c));
+        const ao_val=Math.max(0,c-edge*2);
+        ao.data[i]=ao.data[i+1]=ao.data[i+2]=ao_val; ao.data[i+3]=255;
+      }
     }
+    putImageData("canvas-ao",ao,w,h);
   }
-  putImageData("canvas-ao",ao,w,h);
 
   // Emissive map (bright areas - preserves original RGB color)
-  const emi = new ImageData(w,h);
-  for(let i=0;i<data.length;i+=4){
-    const g=gray(i);
-    if(g>200){
-      emi.data[i]=data[i]; emi.data[i+1]=data[i+1]; emi.data[i+2]=data[i+2];
-    } else {
-      emi.data[i]=emi.data[i+1]=emi.data[i+2]=0;
+  if (generateAll) {
+    const emi = new ImageData(w,h);
+    for(let i=0;i<data.length;i+=4){
+      const g=gray(i);
+      if(g>200){
+        emi.data[i]=data[i]; emi.data[i+1]=data[i+1]; emi.data[i+2]=data[i+2];
+      } else {
+        emi.data[i]=emi.data[i+1]=emi.data[i+2]=0;
+      }
+      emi.data[i+3]=255;
     }
-    emi.data[i+3]=255;
+    putImageData("canvas-emissive",emi,w,h);
   }
-  putImageData("canvas-emissive",emi,w,h);
 
   // Curvature map (edge detection)
-  const curv = new ImageData(w,h);
-  for(let y=0;y<h;y++){
-    for(let x=0;x<w;x++){
-      const i=(y*w+x)*4;
-      const c=gray(i);
-      const r=gray((y*w+Math.min(x+1,w-1))*4);
-      const d=gray((Math.min(y+1,h-1)*w+x)*4);
-      const edge=Math.min(255,Math.abs(c-r)*3+Math.abs(c-d)*3);
-      curv.data[i]=curv.data[i+1]=curv.data[i+2]=edge; curv.data[i+3]=255;
+  if (generateAll) {
+    const curv = new ImageData(w,h);
+    for(let y=0;y<h;y++){
+      for(let x=0;x<w;x++){
+        const i=(y*w+x)*4;
+        const c=gray(i);
+        const r=gray((y*w+Math.min(x+1,w-1))*4);
+        const d=gray((Math.min(y+1,h-1)*w+x)*4);
+        const edge=Math.min(255,Math.abs(c-r)*3+Math.abs(c-d)*3);
+        curv.data[i]=curv.data[i+1]=curv.data[i+2]=edge; curv.data[i+3]=255;
+      }
     }
+    putImageData("canvas-curvature",curv,w,h);
   }
-  putImageData("canvas-curvature",curv,w,h);
 
   // Specular map (mid-range values)
-  const spec = new ImageData(w,h);
-  for(let i=0;i<data.length;i+=4){
-    const g=gray(i);
-    const v=Math.min(255,g*1.2);
-    spec.data[i]=spec.data[i+1]=spec.data[i+2]=v; spec.data[i+3]=255;
+  if (generateAll) {
+    const spec = new ImageData(w,h);
+    for(let i=0;i<data.length;i+=4){
+      const g=gray(i);
+      const v=Math.min(255,g*1.2);
+      spec.data[i]=spec.data[i+1]=spec.data[i+2]=v; spec.data[i+3]=255;
+    }
+    putImageData("canvas-specular",spec,w,h);
   }
-  putImageData("canvas-specular",spec,w,h);
 
   // Bump map (similar to height, high contrast grayscale)
-  const bump = new ImageData(w,h);
-  for(let i=0;i<data.length;i+=4){
-    const g=gray(i);
-    const v=g>128?255:0;
-    bump.data[i]=bump.data[i+1]=bump.data[i+2]=v; bump.data[i+3]=255;
+  if (generateAll) {
+    const bump = new ImageData(w,h);
+    for(let i=0;i<data.length;i+=4){
+      const g=gray(i);
+      const v=g>128?255:0;
+      bump.data[i]=bump.data[i+1]=bump.data[i+2]=v; bump.data[i+3]=255;
+    }
+    putImageData("canvas-bump",bump,w,h);
   }
-  putImageData("canvas-bump",bump,w,h);
 
   // Metallic map (very bright or very dark areas)
-  const metal = new ImageData(w,h);
-  for(let i=0;i<data.length;i+=4){
-    const g=gray(i);
-    const v=g>180?255:g<50?100:0;
-    metal.data[i]=metal.data[i+1]=metal.data[i+2]=v; metal.data[i+3]=255;
+  if (generatePBR) {
+    const metal = new ImageData(w,h);
+    for(let i=0;i<data.length;i+=4){
+      const g=gray(i);
+      const v=g>180?255:g<50?100:0;
+      metal.data[i]=metal.data[i+1]=metal.data[i+2]=v; metal.data[i+3]=255;
+    }
+    putImageData("canvas-metallic",metal,w,h);
   }
-  putImageData("canvas-metallic",metal,w,h);
 
-  // Alpha map (new — luminance-threshold mask, adjustable via settings)
-  const alp = new ImageData(w,h);
-  for(let i=0;i<data.length;i+=4){
-    const g=gray(i);
-    const v=g>128?255:0;
-    alp.data[i]=alp.data[i+1]=alp.data[i+2]=v; alp.data[i+3]=255;
+  // Alpha map (luminance-threshold mask)
+  if (generateAll) {
+    const alp = new ImageData(w,h);
+    for(let i=0;i<data.length;i+=4){
+      const g=gray(i);
+      const v=g>128?255:0;
+      alp.data[i]=alp.data[i+1]=alp.data[i+2]=v; alp.data[i+3]=255;
+    }
+    putImageData("canvas-alpha",alp,w,h);
   }
-  putImageData("canvas-alpha",alp,w,h);
 
-  // Capture pristine base data + reset settings for every map so sliders are non-destructive
-  Object.keys(TEX_MAP_KEYS).forEach(function(key){
-    const cv = document.getElementById(TEX_MAP_KEYS[key]);
-    texBaseData[key] = cv.getContext("2d").getImageData(0,0,cv.width,cv.height);
-    initTexSettings(key);
+  // Clear canvases for maps not generated (so they don't show stale data)
+  const allMapIds = ['canvas-albedo', 'canvas-normal', 'canvas-roughness', 'canvas-ao', 'canvas-emissive', 'canvas-curvature', 'canvas-specular', 'canvas-bump', 'canvas-metallic', 'canvas-alpha'];
+  const generatedMapIds = ['canvas-albedo'];
+  if (generateBasic) generatedMapIds.push('canvas-normal', 'canvas-roughness');
+  if (generatePBR) generatedMapIds.push('canvas-ao', 'canvas-metallic');
+  if (generateAll) generatedMapIds.push('canvas-emissive', 'canvas-curvature', 'canvas-specular', 'canvas-bump', 'canvas-alpha');
+
+  allMapIds.forEach(id => {
+    if (!generatedMapIds.includes(id)) {
+      const canvas = document.getElementById(id);
+      if (canvas) {
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        canvas.width = 1;
+        canvas.height = 1;
+      }
+    }
+  });
+
+  // Capture pristine base data + reset settings for every GENERATED map so sliders are non-destructive
+  generatedMapIds.forEach(id => {
+    const key = id.replace('canvas-', '');
+    const cv = document.getElementById(id);
+    if (cv) {
+      const imageData = cv.getContext("2d").getImageData(0,0,cv.width,cv.height);
+      texBaseData[key] = imageData;
+      // Store original maps for upscaling (never modified)
+      texOriginalMaps[key] = {
+        width: cv.width,
+        height: cv.height,
+        data: new Uint8ClampedArray(imageData.data) // Copy the data
+      };
+      initTexSettings(key);
+    }
   });
 
   selectTexPreview(null,'canvas-albedo','ALBEDO');
@@ -6021,6 +6675,7 @@ const TEX_SETTINGS_CONFIG = {
 };
 
 let texBaseData = {};
+let texOriginalMaps = {}; // Store original generated maps (never modified) for upscaling
 let texCurrentSettings = {};
 let texActiveMap = "albedo";
 let texSettingsOpen = false;
@@ -6039,6 +6694,7 @@ function toggleTexSettings(){
   texSettingsOpen = !texSettingsOpen;
   const panel = document.getElementById("tex-settings-panel");
   const btn = document.getElementById("tex-gear-btn");
+  if(!panel || !btn) return;
   panel.classList.toggle("open", texSettingsOpen);
   btn.classList.toggle("active", texSettingsOpen);
   if(texSettingsOpen) renderTexSettingsPanel(texActiveMap);
@@ -6049,6 +6705,7 @@ function renderTexSettingsPanel(key){
   if(!cfg || !texCurrentSettings[key]) return;
   const s = texCurrentSettings[key];
   const panel = document.getElementById("tex-settings-panel");
+  if(!panel) return;
   let html = "";
   cfg.sliders.forEach(function(sl){
     html += '<div class="tex-set-row">'
@@ -6352,12 +7009,15 @@ function selectTexPreview(e, id, label){
 
 function drawToCanvas(id, src){
   const c = document.getElementById(id);
+  if(!c) { console.log('[drawToCanvas] Canvas not found:', id); return; }
+  console.log('[drawToCanvas]', id, '←', src.width, 'x', src.height);
   c.width=src.width; c.height=src.height;
   c.getContext("2d").drawImage(src,0,0);
 }
 
 function putImageData(id,imgData,w,h){
   const c=document.getElementById(id);
+  if(!c) return;
   c.width=w; c.height=h;
   c.getContext("2d").putImageData(imgData,0,0);
 }
@@ -6399,6 +7059,7 @@ async function downloadTextures(){
 
 function drawBakePreview(canvasId, sourceCanvas){
   const target = document.getElementById(canvasId);
+  if(!target || !sourceCanvas) return;
   target.width = sourceCanvas.width;
   target.height = sourceCanvas.height;
   target.getContext("2d").drawImage(sourceCanvas, 0, 0);
@@ -6410,7 +7071,7 @@ async function previewBakeAll(){
   st.innerHTML = '<div class="tex-loading-wrap"><div class="tex-spinner"></div><div class="tex-loading-text">Baking 4 versi app ('+texCanvas.width+'x'+texCanvas.height+')... Mohon tunggu, jangan tutup halaman.</div></div>';
   await new Promise(r => setTimeout(r, 50));
   const w = texCanvas.width, h = texCanvas.height;
-  function getD(id){ return document.getElementById("canvas-"+id).getContext("2d").getImageData(0,0,w,h).data; }
+  function getD(id){ const c=document.getElementById("canvas-"+id); return c ? c.getContext("2d").getImageData(0,0,w,h).data : new Uint8ClampedArray(w*h*4); }
   function newC(){ const c=document.createElement("canvas"); c.width=w; c.height=h; return c; }
   function packORM(aoData, roughData, metalData){
     const c=newC(), ctx=c.getContext("2d"), d=ctx.createImageData(w,h);
@@ -6482,7 +7143,15 @@ async function previewBakeAll(){
   drawBakePreview("bake-unreal-2", unrealNormal);
   drawBakePreview("bake-unreal-3", unrealORM);
 
-  document.getElementById("bake-preview-wrap").style.display = "block";
+  // Show all 4 bake sections
+  const bp1 = document.getElementById("tex-bake-prisma");
+  const bp2 = document.getElementById("tex-bake-blender");
+  const bp3 = document.getElementById("tex-bake-studio");
+  const bp4 = document.getElementById("tex-bake-unreal");
+  if(bp1) bp1.style.display = "block";
+  if(bp2) bp2.style.display = "block";
+  if(bp3) bp3.style.display = "block";
+  if(bp4) bp4.style.display = "block";
 
   bakedCanvases = {
     prisma:  { c1:p1, c2:p2, c3:p3 },
@@ -6496,7 +7165,7 @@ async function previewBakeAll(){
 async function downloadBakePrisma(){
   if(!bakedCanvases || !bakedCanvases.prisma){ return; }
   const st = document.getElementById("bake-status");
-  st.textContent = "Generating ZIP (Prisma 3D)...";
+  if(st) st.textContent = "Generating ZIP (Prisma 3D)...";
   const zip = new JSZip();
   const { c1, c2, c3 } = bakedCanvases.prisma;
 
@@ -6517,7 +7186,7 @@ async function downloadBakePrisma(){
 async function downloadBakeBlender(){
   if(!bakedCanvases || !bakedCanvases.blender){ return; }
   const st = document.getElementById("bake-status");
-  st.textContent = "Generating ZIP (Blender)...";
+  if(st) st.textContent = "Generating ZIP (Blender)...";
   const zip = new JSZip();
   const { base, normal, orm } = bakedCanvases.blender;
 
@@ -6538,12 +7207,13 @@ async function downloadBakeBlender(){
 async function downloadBakeStudio(){
   if(!bakedCanvases){ return; }
   const st = document.getElementById("bake-status");
-  st.textContent = "Generating ZIP (Roblox Studio)...";
+  if(st) st.textContent = "Generating ZIP (Roblox Studio)...";
   const zip = new JSZip();
   const color = document.getElementById("canvas-albedo");
   const normal = document.getElementById("canvas-normal");
   const roughness = document.getElementById("canvas-roughness");
   const metalness = document.getElementById("canvas-metallic");
+  if(!color || !normal || !roughness || !metalness) return;
 
   zip.file(texOriginalName+"_ColorMap.png", await new Promise(r=>color.toBlob(r,"image/png")));
   zip.file(texOriginalName+"_NormalMap.png", await new Promise(r=>normal.toBlob(r,"image/png")));
@@ -6563,7 +7233,7 @@ async function downloadBakeStudio(){
 async function downloadBakeUnreal(){
   if(!bakedCanvases || !bakedCanvases.unreal){ return; }
   const st = document.getElementById("bake-status");
-  st.textContent = "Generating ZIP (Unreal Engine)...";
+  if(st) st.textContent = "Generating ZIP (Unreal Engine)...";
   const zip = new JSZip();
   const { base, normal, orm } = bakedCanvases.unreal;
 
@@ -7039,6 +7709,677 @@ window.loadV3DTexture = function(event, slot){
   };
   img.src = url;
 };
+
+</script>
+
+<script>
+// ===== NEW TEXTURE UI JAVASCRIPT =====
+
+// Texture section toggle
+function toggleTexSection(section) {
+  const el = document.getElementById('tex-section-' + section);
+  if (!el) return;
+  const content = el.querySelector('.tex-section-content');
+  const isCollapsed = el.classList.toggle('collapsed');
+  if (content) {
+    content.style.display = isCollapsed ? 'none' : 'grid';
+  }
+}
+window.toggleTexSection = toggleTexSection;
+
+// Advanced upscale toggle
+function toggleTexAdvanced() {
+  const toggle = document.getElementById('tex-advanced-toggle');
+  const content = document.getElementById('tex-advanced-content');
+  if (!toggle || !content) return;
+  const open = toggle.classList.toggle('open');
+  content.classList.toggle('open', open);
+}
+window.toggleTexAdvanced = toggleTexAdvanced;
+
+// Chain filter toggle
+function toggleChainFilter() {
+  const chain = document.getElementById('tex-upscale-chain');
+  const row = document.getElementById('tex-upscale-chain-row');
+  if (!chain || !row) return;
+  row.style.display = chain.checked ? 'block' : 'none';
+}
+window.toggleChainFilter = toggleChainFilter;
+
+// Clear texture
+function clearTexture() {
+  window.texCanvas = null;
+  window.texOriginalImg = null;
+  window.texOriginalUrl = null;
+  window.texOriginalName = 'texture';
+
+  // Reset upload zone
+  const zone = document.getElementById('tex-upload-zone');
+  const info = document.getElementById('tex-file-info');
+  if (zone) zone.classList.remove('has-file', 'drag');
+  if (info) info.style.display = 'none';
+
+  // Hide sections
+  document.getElementById('tex-section-upscale').style.display = 'none';
+  document.getElementById('tex-section-maps').style.display = 'none';
+  document.getElementById('tex-section-download').style.display = 'none';
+  const bp1 = document.getElementById('tex-bake-prisma');
+  const bp2 = document.getElementById('tex-bake-blender');
+  const bp3 = document.getElementById('tex-bake-studio');
+  const bp4 = document.getElementById('tex-bake-unreal');
+  if(bp1) bp1.style.display = 'none';
+  if(bp2) bp2.style.display = 'none';
+  if(bp3) bp3.style.display = 'none';
+  if(bp4) bp4.style.display = 'none';
+
+  // Reset source preview
+  const placeholder = document.getElementById('tex-source-placeholder');
+  const canvas = document.getElementById('tex-source-canvas');
+  if (placeholder) placeholder.style.display = 'flex';
+  if (canvas) canvas.style.display = 'none';
+  document.getElementById('tex-source-dims').textContent = '—';
+  document.getElementById('tex-source-size').textContent = '—';
+  document.getElementById('tex-source-format').textContent = '—';
+
+  // Reset generate button
+  document.getElementById('tex-btn-generate').disabled = true;
+  document.getElementById('tex-input').value = '';
+
+  // Reset status
+  document.getElementById('tex-status').textContent = '';
+}
+window.clearTexture = clearTexture;
+
+// Initialize drag & drop for upload zone
+function initTexUploadZone() {
+  const zone = document.getElementById('tex-upload-zone');
+  const input = document.getElementById('tex-input');
+  if (!zone || !input) return;
+
+  ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+    zone.addEventListener(eventName, preventDefaults, false);
+    document.body.addEventListener(eventName, preventDefaults, false);
+  });
+
+  ['dragenter', 'dragover'].forEach(eventName => {
+    zone.addEventListener(eventName, highlight, false);
+  });
+
+  ['dragleave', 'drop'].forEach(eventName => {
+    zone.addEventListener(eventName, unhighlight, false);
+  });
+
+  zone.addEventListener('drop', handleDrop, false);
+
+  function preventDefaults(e) {
+    e.preventDefault();
+    e.stopPropagation();
+  }
+
+  function highlight(e) {
+    zone.classList.add('drag');
+  }
+
+  function unhighlight(e) {
+    zone.classList.remove('drag');
+  }
+
+  function handleDrop(e) {
+    const dt = e.dataTransfer;
+    const files = dt.files;
+    if (files.length) {
+      input.files = files;
+      const event = new Event('change', { bubbles: true });
+      input.dispatchEvent(event);
+    }
+  }
+}
+
+// Update source preview
+function updateTexSourcePreview(img, file) {
+  const placeholder = document.getElementById('tex-source-placeholder');
+  const canvas = document.getElementById('tex-source-canvas');
+  const ctx = canvas.getContext('2d');
+
+  canvas.width = img.width;
+  canvas.height = img.height;
+  ctx.drawImage(img, 0, 0);
+
+  placeholder.style.display = 'none';
+  canvas.style.display = 'block';
+
+  document.getElementById('tex-source-dims').textContent = img.width + ' × ' + img.height;
+  document.getElementById('tex-source-size').textContent = formatBytes(file.size);
+  document.getElementById('tex-source-format').textContent = file.type || 'Unknown';
+
+  // Update upload zone
+  const zone = document.getElementById('tex-upload-zone');
+  const info = document.getElementById('tex-file-info');
+  const nameEl = document.getElementById('tex-file-name');
+  const sizeEl = document.getElementById('tex-file-size');
+
+  zone.classList.add('has-file');
+  info.style.display = 'flex';
+  nameEl.textContent = file.name;
+  sizeEl.textContent = formatBytes(file.size);
+
+  // Enable generate button
+  document.getElementById('tex-btn-generate').disabled = false;
+}
+
+function formatBytes(bytes) {
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+  return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+}
+
+// Generate texture maps - updated for new UI
+async function generateTexMaps() {
+  if (!window.texCanvas) return;
+
+  const btn = document.getElementById('tex-btn-generate');
+  const st = document.getElementById('tex-status');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> <span data-t-id="GENERATING..." data-t-en="GENERATING...">GENERATING...</span>';
+
+  st.innerHTML = '<div class="tex-loading-wrap"><div class="tex-spinner"></div><div class="tex-loading-text">Generating maps (' + window.texCanvas.width + 'x' + window.texCanvas.height + ')...</div></div>';
+
+  await new Promise(r => setTimeout(r, 50));
+
+  // Get generate mode from dropdown
+  const genModeEl = document.getElementById('tex-gen-mode');
+  const genMode = genModeEl ? genModeEl.value : 'all';
+
+  // Generate maps based on selected mode
+  generateMaps(window.texCanvas, genMode);
+
+  // Populate map grid
+  populateTexMapGrid();
+
+  // Show maps and download sections
+  document.getElementById('tex-section-maps').style.display = 'block';
+  document.getElementById('tex-section-download').style.display = 'block';
+  document.getElementById('tex-section-upscale').style.display = 'block';
+
+  // Auto-upscale if enabled
+  const upscaleOpts = window.texUpscale ? window.texUpscale.getOpts() : null;
+  if (upscaleOpts && upscaleOpts.mode !== 'off') {
+    await applyTexUpscale();
+  } else {
+    st.textContent = '✓ Maps generated: ' + window.texCanvas.width + 'x' + window.texCanvas.height;
+  }
+
+  btn.disabled = false;
+  btn.innerHTML = '<span>⚙</span> <span data-t-id="GENERATE MAPS" data-t-en="GENERATE MAPS">GENERATE MAPS</span>';
+}
+
+// Populate map grid
+function populateTexMapGrid() {
+  const grid = document.getElementById('tex-maps-grid');
+  if (!grid) return;
+
+  const allMaps = [
+    { id: 'canvas-albedo', label: 'ALBEDO', key: 'albedo' },
+    { id: 'canvas-normal', label: 'NORMAL', key: 'normal' },
+    { id: 'canvas-roughness', label: 'ROUGHNESS', key: 'roughness' },
+    { id: 'canvas-ao', label: 'AO', key: 'ao' },
+    { id: 'canvas-emissive', label: 'EMISSIVE', key: 'emissive' },
+    { id: 'canvas-curvature', label: 'CURVATURE', key: 'curvature' },
+    { id: 'canvas-specular', label: 'SPECULAR', key: 'specular' },
+    { id: 'canvas-bump', label: 'BUMP', key: 'bump' },
+    { id: 'canvas-metallic', label: 'METALLIC', key: 'metallic' },
+    { id: 'canvas-alpha', label: 'ALPHA', key: 'alpha' }
+  ];
+
+  // Filter maps based on which ones were actually generated (canvas has valid dimensions > 1x1)
+  const maps = allMaps.filter(map => {
+    const canvas = document.getElementById(map.id);
+    return canvas && canvas.width > 1 && canvas.height > 1;
+  });
+
+  grid.innerHTML = '';
+
+  maps.forEach(map => {
+    const canvas = document.getElementById(map.id);
+    if (!canvas) return;
+
+    const card = document.createElement('button');
+    card.className = 'tex-map-card';
+    card.dataset.mapKey = map.key;
+    card.onclick = (e) => selectTexPreviewNew(e, map.id, map.label, map.key);
+
+    // Set aspect-ratio on the wrap to match source image
+    const ar = canvas.width / canvas.height;
+    card.innerHTML = `
+      <div class="tex-map-canvas-wrap" style="aspect-ratio: ${ar};">
+        <canvas class="tex-map-canvas" id="${map.id}-thumb" width="${canvas.width}" height="${canvas.height}"></canvas>
+        <div class="tex-map-overlay"><span data-t-id="PREVIEW" data-t-en="PREVIEW">PREVIEW</span></div>
+      </div>
+      <div class="tex-map-label">${map.label}<span class="tex-map-badge" style="display:none"></span></div>
+    `;
+
+    // Draw thumbnail
+    const thumb = card.querySelector('#' + map.id + '-thumb');
+    const tctx = thumb.getContext('2d');
+    tctx.drawImage(canvas, 0, 0, thumb.width, thumb.height);
+
+    grid.appendChild(card);
+  });
+
+  // Update count
+  document.getElementById('tex-maps-count').textContent = maps.length + '/10';
+
+  // Auto-select previously active map, or first available map
+  let targetCard = null;
+  if (typeof texActiveMap !== 'undefined' && texActiveMap) {
+    const activeCanvasId = TEX_MAP_KEYS[texActiveMap];
+    if (activeCanvasId) {
+      targetCard = grid.querySelector('.tex-map-card[data-map-key="' + texActiveMap + '"]');
+    }
+  }
+  if (!targetCard) {
+    targetCard = grid.querySelector('.tex-map-card');
+  }
+  if (targetCard) {
+    targetCard.classList.add('selected');
+    const targetId = targetCard.querySelector('canvas').id.replace('-thumb', '');
+    const targetLabel = targetCard.querySelector('.tex-map-label').textContent.replace(/[⚡✓].*/, '').trim();
+    const targetKey = targetCard.dataset.mapKey;
+    selectTexPreviewNew(null, targetId, targetLabel, targetKey);
+  }
+}
+
+// Select map preview (new version for grid)
+function selectTexPreviewNew(e, id, label, key) {
+  const src = document.getElementById(id);
+  if (!src) return;
+
+  // Show hero section
+  document.getElementById('tex-section-hero').style.display = 'block';
+
+  // Update hero preview
+  const hero = document.getElementById('canvas-hero-preview');
+  hero.width = src.width;
+  hero.height = src.height;
+  hero.getContext('2d').drawImage(src, 0, 0);
+  hero.style.display = 'block';
+  document.getElementById('tex-hero-placeholder').style.display = 'none';
+  const heroLabel = document.getElementById('tex-hero-label');
+  heroLabel.textContent = label;
+  heroLabel.style.display = 'block';
+
+  // Update card selection
+  document.querySelectorAll('.tex-map-card').forEach(c => c.classList.remove('selected'));
+  const card = document.querySelector('.tex-map-card[data-map-key="' + key + '"]');
+  if (card) card.classList.add('selected');
+
+  // Update active map for settings
+  for (const k in TEX_MAP_KEYS) {
+    if (TEX_MAP_KEYS[k] === id) {
+      texActiveMap = k;
+      break;
+    }
+  }
+
+  if (texSettingsOpen) renderTexSettingsPanel(texActiveMap);
+}
+
+// Update map badge after upscale
+function updateTexMapBadges(upscaledKeys) {
+  document.querySelectorAll('.tex-map-card').forEach(card => {
+    const key = card.dataset.mapKey;
+    const badge = card.querySelector('.tex-map-badge');
+    if (upscaledKeys && upscaledKeys.includes(key)) {
+      badge.textContent = '✓ UPSCALED';
+      badge.style.display = 'inline-block';
+      badge.className = 'tex-map-badge upscaled';
+      card.classList.add('upscaled');
+    } else if (card.classList.contains('generating')) {
+      badge.textContent = '⟳';
+      badge.style.display = 'inline-block';
+      badge.className = 'tex-map-badge pending';
+      card.classList.remove('upscaled');
+    } else {
+      badge.style.display = 'none';
+      badge.className = 'tex-map-badge';
+      card.classList.remove('upscaled');
+    }
+  });
+}
+
+// Update applyTexUpscale to work with new UI
+function applyTexUpscale() {
+  if (!window.texCanvas) {
+    setTexStatus('Generate maps first', 'error');
+    return Promise.reject(new Error('No texture loaded'));
+  }
+  const upscaleOpts = window.texUpscale ? window.texUpscale.getOpts() : null;
+  if (!upscaleOpts || upscaleOpts.mode === 'off') {
+    const statusText = document.getElementById('tex-upscale-status-text');
+    if (statusText) statusText.textContent = 'No upscale selected';
+    return Promise.reject(new Error('No upscale selected'));
+  }
+
+  // Show upscale status
+  const statusEl = document.getElementById('tex-upscale-status');
+  const statusText = document.getElementById('tex-upscale-status-text');
+  const applyBtn = document.getElementById('tex-upscale-apply');
+  const cancelBtn = document.getElementById('tex-upscale-cancel');
+  const downloadBtn = document.getElementById('tex-upscale-download');
+  const downloadZipBtn = document.getElementById('tex-upscale-download-zip');
+  const downloadSingleBtn = document.getElementById('tex-upscale-download-single');
+
+  if (statusEl) statusEl.style.display = 'flex';
+  if (statusText) statusText.textContent = 'Preparing upscale...';
+  if (applyBtn) applyBtn.style.display = 'none';
+  if (cancelBtn) cancelBtn.style.display = 'block';
+  if (downloadBtn) downloadBtn.disabled = true;
+  if (downloadZipBtn) downloadZipBtn.disabled = true;
+  if (downloadSingleBtn) downloadSingleBtn.disabled = true;
+
+  // Check if maps have been generated before upscaling
+  const canvasIds = getTargetCanvasIds(upscaleOpts.targetMaps || 'all');
+  if (canvasIds.length === 0) {
+    setTexStatus('✕ No maps to upscale', 'error');
+    return Promise.reject(new Error('No maps to upscale'));
+  }
+  const firstCanvas = document.getElementById(canvasIds[0]);
+  if (firstCanvas && (firstCanvas.width !== window.texCanvas.width || firstCanvas.height !== window.texCanvas.height)) {
+    setTexStatus('✕ Please generate maps first before upscaling', 'error');
+    return Promise.reject(new Error('Maps not generated. Please click "GENERATE MAPS" first.'));
+  }
+
+  // Get target maps from options
+  const targetMaps = upscaleOpts.targetMaps || 'all';
+  const filter = upscaleOpts.filter || 'lanczos3';
+  const chainFilter = upscaleOpts.chainFilter;
+  const filter2 = upscaleOpts.filter2;
+  const useGPU = upscaleOpts.useGPU !== false;
+
+  // Calculate destination dimensions using computeUpscaleSize (handles factor, custom, snap, caps)
+  const srcW = window.texCanvas.width;
+  const srcH = window.texCanvas.height;
+  const size = computeUpscaleSize(srcW, srcH, upscaleOpts);
+  let dstW = size.w;
+  let dstH = size.h;
+  if(size.capped && size.reason){
+    setTexStatus('⚠ ' + size.reason, 'warning');
+  }
+
+  // Cap at 8192 on long side
+  const MAX_LONG = 8192;
+  if(dstW > MAX_LONG || dstH > MAX_LONG){
+    const scale = Math.min(MAX_LONG / dstW, MAX_LONG / dstH);
+    dstW = Math.round(dstW * scale);
+    dstH = Math.round(dstH * scale);
+    setTexStatus('⚠ Output capped at 8192px long side', 'warning');
+  }
+
+  // Upscale selected maps - return the promise so callers can await it
+  return upscaleSelectedMaps(targetMaps, dstW, dstH, filter, {
+    chainFilter,
+    filter2,
+    useGPU,
+    progressCb: (p) => {
+      if (statusText) statusText.textContent = `Upscaling... ${Math.round(p * 100)}%`;
+    }
+  }).then(() => {
+    if (applyBtn) applyBtn.style.display = 'block';
+    if (cancelBtn) cancelBtn.style.display = 'none';
+    if (downloadBtn) downloadBtn.disabled = false;
+    if (downloadZipBtn) downloadZipBtn.disabled = false;
+    if (downloadSingleBtn) downloadSingleBtn.disabled = false;
+    if (statusText) statusText.textContent = `✓ Upscaled ${targetMaps} to ${dstW}x${dstH}`;
+    setTexStatus(`✓ Upscaled ${targetMaps} to ${dstW}x${dstH}`, 'success');
+
+    // Update map badges
+    const upscaledKeys = getTargetCanvasIds(targetMaps).map(id => id.replace('canvas-', ''));
+    updateTexMapBadges(upscaledKeys);
+
+    // Update texBaseData for upscaled maps so subsequent adjustments use upscaled resolution
+    const canvasIds = getTargetCanvasIds(targetMaps);
+    canvasIds.forEach(canvasId => {
+      const canvas = document.getElementById(canvasId);
+      if (canvas) {
+        const key = canvasId.replace('canvas-', '');
+        const ctx = canvas.getContext('2d');
+        texBaseData[key] = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      }
+    });
+
+    // Also refresh thumbnails to show upscaled content
+    populateTexMapGrid();
+  }).catch(err => {
+    console.error('[Apply Upscale] Error:', err);
+    if (applyBtn) applyBtn.style.display = 'block';
+    if (cancelBtn) cancelBtn.style.display = 'none';
+    if (statusText) statusText.textContent = '✕ Error: ' + err.message;
+    setTexStatus('✕ Error: ' + err.message, 'error');
+    throw err;
+  });
+}
+
+// Ensure upscale is applied before downloading - checks if canvases match expected upscale size
+async function ensureUpscaled(targetMaps) {
+  if (!window.texCanvas) return;
+  const upscaleOpts = window.texUpscale ? window.texUpscale.getOpts() : null;
+  if (!upscaleOpts || upscaleOpts.mode === 'off') return;
+
+  const canvasIds = getTargetCanvasIds(targetMaps);
+  if (canvasIds.length === 0) return;
+
+  // Calculate expected destination dimensions
+  const srcW = window.texCanvas.width;
+  const srcH = window.texCanvas.height;
+  const size = computeUpscaleSize(srcW, srcH, upscaleOpts);
+  let dstW = size.w;
+  let dstH = size.h;
+  const MAX_LONG = 8192;
+  if(dstW > MAX_LONG || dstH > MAX_LONG){
+    const scale = Math.min(MAX_LONG / dstW, MAX_LONG / dstH);
+    dstW = Math.round(dstW * scale);
+    dstH = Math.round(dstH * scale);
+  }
+
+  // Check if first canvas already matches expected size (already upscaled)
+  const firstCanvas = document.getElementById(canvasIds[0]);
+  if (firstCanvas && firstCanvas.width === dstW && firstCanvas.height === dstH) {
+    return; // Already upscaled
+  }
+
+  // Check if maps have been generated (canvas dimensions should match source texture at original resolution)
+  // If maps haven't been generated, the canvases will be 1x1 (cleared in resetTextureState)
+  if (firstCanvas && (firstCanvas.width !== srcW || firstCanvas.height !== srcH)) {
+    const status = document.getElementById("tex-status");
+    if (status) status.textContent = "✕ Please generate maps first before upscaling";
+    throw new Error("Maps not generated. Please click 'GENERATE MAPS' first.");
+  }
+
+  // Need to apply upscale (maps exist at original resolution, need to upscale)
+  await applyTexUpscale();
+}
+
+// Initialize on DOM ready
+document.addEventListener('DOMContentLoaded', () => {
+  // Initialize upload zone
+  initTexUploadZone();
+
+  // Simple upscale mode change handler
+  const simpleMode = document.getElementById('tex-upscale-simple');
+  const customSimple = document.getElementById('tex-upscale-custom-simple');
+  const mirrorMode = document.getElementById('tex-upscale-mode');
+  const mirrorCustom = document.getElementById('tex-upscale-custom');
+  const applyBtn = document.getElementById('tex-upscale-apply');
+  if (simpleMode && customSimple) {
+    simpleMode.addEventListener('change', () => {
+      const isCustom = simpleMode.value === 'custom';
+      const isOff = simpleMode.value === 'off';
+      customSimple.style.display = isCustom ? 'grid' : 'none';
+      // Enable/disable APPLY UPSCALE button based on mode
+      if (applyBtn) applyBtn.disabled = isOff;
+      // Sync mirror elements for old code compatibility
+      if (mirrorMode) {
+        const map = { 'off': 'off', '2x': 'factor-2', '3x': 'factor-3', '4x': 'factor-4', 'custom': 'custom' };
+        mirrorMode.value = map[simpleMode.value] || 'off';
+      }
+      if (mirrorCustom) mirrorCustom.style.display = isCustom ? 'block' : 'none';
+    });
+  }
+
+  // Sync custom width/height inputs to mirror elements
+  const customW = document.getElementById('tex-upscale-custom-w');
+  const customH = document.getElementById('tex-upscale-custom-h');
+  const mirrorCustomW = document.getElementById('tex-upscale-custom-w');
+  const mirrorCustomH = document.getElementById('tex-upscale-custom-h');
+  // Note: new UI uses same IDs for custom w/h inputs, so they're already shared
+  // But we need to ensure the hidden mirror elements exist for old code
+
+  // Chain filter toggle
+  const chainCheckbox = document.getElementById('tex-upscale-chain');
+  if (chainCheckbox) {
+    chainCheckbox.addEventListener('change', toggleChainFilter);
+  }
+
+  // Initialize advanced toggle
+  const advToggle = document.getElementById('tex-advanced-toggle');
+  if (advToggle) {
+    advToggle.addEventListener('click', toggleTexAdvanced);
+  }
+});
+
+// New window.texUpscale implementation for new UI
+window.texUpscale = {
+  getOpts: function(){
+    const simpleModeEl = document.getElementById('tex-upscale-simple');
+    const modeVal = simpleModeEl ? simpleModeEl.value : 'off';
+    if(modeVal === 'off') return null;
+
+    // Determine factor from simple mode
+    let factor = 1;
+    let customW = null, customH = null;
+    if(modeVal === '2x') factor = 2;
+    else if(modeVal === '3x') factor = 3;
+    else if(modeVal === '4x') factor = 4;
+    else if(modeVal === 'custom'){
+      const wEl = document.getElementById('tex-upscale-custom-w');
+      const hEl = document.getElementById('tex-upscale-custom-h');
+      customW = wEl ? parseInt(wEl.value) : null;
+      customH = hEl ? parseInt(hEl.value) : null;
+    }
+
+    // Get advanced settings
+    const filterEl = document.getElementById('tex-upscale-filter');
+    const filter = filterEl ? filterEl.value : 'robidouxsharp';
+    const ewaChecked = document.getElementById('tex-upscale-ewa')?.checked;
+    const chainChecked = document.getElementById('tex-upscale-chain')?.checked;
+    const filter2El = document.getElementById('tex-upscale-filter2');
+    const filter2 = chainChecked && filter2El ? filter2El.value : 'none';
+    const snapEl = document.getElementById('tex-upscale-snap');
+    const snap = snapEl ? snapEl.value : 'none';
+    const targetsEl = document.getElementById('tex-upscale-targets');
+    const targetMaps = targetsEl ? targetsEl.value : 'all';
+    const useGPU = document.getElementById('tex-upscale-gpu')?.checked !== false;
+
+    // Map filter to EWA variant if EWA is checked
+    let effectiveFilter = filter;
+    if(ewaChecked){
+      const ewaMap = {
+        'lanczos2': 'ewa-lanczos2', 'lanczos3': 'ewa-lanczos3', 'lanczos4': 'ewa-lanczos4', 'lanczos5': 'ewa-lanczos5',
+        'hermite': 'ewa-hermite', 'catmullrom': 'ewa-catmullrom', 'mitchell': 'ewa-mitchell',
+        'robidoux': 'ewa-robidoux', 'robidouxsharp': 'ewa-robidouxsharp',
+        'spline16': 'ewa-spline16', 'spline36': 'ewa-spline36', 'spline64': 'ewa-spline64', 'spline64-2xssaa': 'ewa-spline64-2xssaa',
+        'hamming': 'ewa-hamming', 'blackmanharris': 'ewa-blackmanharris', 'kaiser': 'ewa-kaiser',
+        'ewa-jinc': 'ewa-jinc', 'ewa-jinc-sharp': 'ewa-jinc-sharp'
+      };
+      effectiveFilter = ewaMap[filter] || filter;
+    }
+
+    const opts = {
+      onlyUpscale: true,
+      mode: (customW && customH) ? 'custom' : 'factor',
+      value: factor,
+      filter: effectiveFilter,
+      filter2: filter2,
+      snap: snap,
+      targetMaps: targetMaps,
+      useGPU: useGPU,
+      chainFilter: chainChecked
+    };
+    if(customW && customH){
+      opts.customW = customW;
+      opts.customH = customH;
+      opts.lockAspect = true;
+    }
+    return opts;
+  },
+  showCard: function(srcW, srcH){
+    // Show upscale section
+    document.getElementById('tex-section-upscale').style.display = 'block';
+    // Auto-upscale if enabled
+    const autoEl = document.getElementById('tex-upscale-auto');
+    if(autoEl && autoEl.checked){
+      applyTexUpscale();
+    }
+    // Setup filter change listener for auto-reupscale
+    const filterEl = document.getElementById('tex-upscale-filter');
+    const filter2El = document.getElementById('tex-upscale-filter2');
+    const chainEl = document.getElementById('tex-upscale-chain');
+    const autoReupEl = document.getElementById('tex-upscale-auto-reup');
+    const setupFilterListener = (el) => {
+      if (el && !el.dataset.listenerAdded) {
+        el.addEventListener('change', () => {
+          if (autoReupEl && autoReupEl.checked && window.texCanvas) {
+            // Check if any maps have been upscaled (have UPSCALED badge)
+            const hasUpscaled = document.querySelector('.tex-map-card.upscaled');
+            if (hasUpscaled) {
+              applyTexUpscale();
+            }
+          }
+        });
+        el.dataset.listenerAdded = 'true';
+      }
+    };
+    setupFilterListener(filterEl);
+    setupFilterListener(filter2El);
+    if (chainEl && !chainEl.dataset.listenerAdded) {
+      chainEl.addEventListener('change', () => {
+        if (autoReupEl && autoReupEl.checked && window.texCanvas) {
+          const hasUpscaled = document.querySelector('.tex-map-card.upscaled');
+          if (hasUpscaled) {
+            applyTexUpscale();
+          }
+        }
+        // Show/hide chain filter row
+        const chainRow = document.getElementById('tex-upscale-chain-row');
+        if (chainRow) chainRow.style.display = chainEl.checked ? 'block' : 'none';
+      });
+      chainEl.dataset.listenerAdded = 'true';
+    }
+  },
+  hideCard: function(){
+    document.getElementById('tex-section-upscale').style.display = 'none';
+    const simpleModeEl = document.getElementById('tex-upscale-simple');
+    if(simpleModeEl) simpleModeEl.value = 'off';
+  },
+  getLastSafeMode: function(){ return '2x'; },
+  setMode: function(mode){
+    const simpleModeEl = document.getElementById('tex-upscale-simple');
+    if(simpleModeEl) simpleModeEl.value = mode;
+  }
+};
+
+
+</script>
+
+<script>
+// Expose new functions globally for onclick handlers
+window.generateTexMaps = generateTexMaps;
+window.applyTexUpscale = applyTexUpscale;
+window.previewBakeAll = previewBakeAll;
+window.downloadTextures = downloadTextures;
+window.downloadUpscaledMaps = downloadUpscaledMaps;
+window.downloadAllMapsZip = downloadAllMapsZip;
+window.downloadSingleUpscaledMap = downloadSingleUpscaledMap;
 </script>
 
 <script src="https://cdn.jsdelivr.net/npm/@msgpack/msgpack@3.1.3/dist.umd/msgpack.min.js"></script>
@@ -7229,6 +8570,8 @@ if ('serviceWorker' in navigator) {
   });
 
   window.addEventListener('load', () => {
+    // Never register SW on localhost (per CLAUDE.md rule)
+    if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') return;
     navigator.serviceWorker.register('/sw.js')
       .then(reg => {
         console.log('[PWA] Service Worker registered:', reg.scope);
@@ -7367,6 +8710,20 @@ if ('serviceWorker' in navigator) {
     });
   }
 }
+</script>
+<script src="/upscale-gpu.js"></script>
+<script>
+// Initialize GPU upscaler on load
+let gpuUpscaler = null;
+async function initGPUUpscaler() {
+  if (typeof GPUUpscaler !== 'undefined') {
+    gpuUpscaler = new GPUUpscaler();
+    await gpuUpscaler.init();
+    console.log('[GPUUpscaler] Initialized with backend:', gpuUpscaler.backend);
+  }
+}
+// Initialize early
+initGPUUpscaler();
 </script>
 </body>
 </html>
