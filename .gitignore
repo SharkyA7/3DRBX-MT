@@ -26,3 +26,4 @@ mio3_uv/
 tmp/
 samples/meshes_raw/
 .venv/
+samples/textures/
