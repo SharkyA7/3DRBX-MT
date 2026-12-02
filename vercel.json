@@ -132,6 +132,13 @@
       "dest": "backend/main.py"
     },
     {
+      "src": "/about.html",
+      "status": 301,
+      "headers": {
+        "Location": "/about"
+      }
+    },
+    {
       "src": "/auth/(.*)",
       "dest": "backend/main.py"
     },

@@ -3,6 +3,7 @@
 > 3DRBXMT is a free, open-source, browser-based tool that downloads Roblox avatars, catalog items, bundles, 3D models and other assets and converts them into formats used by 3D creators (OBJ+MTL, GLTF/GLB, FBX). Its name stands for "The Next Gen 3D Roblox Model Migration Tools". It is built for 3D artists and game developers who want to move Roblox models into Blender, Unreal Engine, Unity, Maya, Cinema 4D and the mobile apps Nomad Sculpt and Prisma 3D. It is an unofficial tool and is not affiliated with or endorsed by Roblox Corporation.
 
 - Website: https://getrbx3d.qzz.io
+- About: https://getrbx3d.qzz.io/about
 - UV Editor (UV Checker): https://getrbx3d.qzz.io/uv-checker
 - Source code: https://github.com/SharkyA7/Roblox-downloader-backend
 - Author: https://github.com/SharkyA7
