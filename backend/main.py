@@ -3735,12 +3735,37 @@ def _fetch_asset_mesh(file_id, s, known_name=None):
     item_name = known_name or _resolve_item_name(file_id, s) or str(file_id)
     safe_name = "".join(c if c.isalnum() or c in " _-" else "_" for c in item_name).strip() or str(file_id)
 
-    r3d = s.get(f"https://thumbnails.roblox.com/v1/assets-thumbnail-3d?assetId={file_id}", timeout=15)
-    if r3d.status_code != 200:
-        raise Exception(f"3D thumbnail error {r3d.status_code}")
-    manifest_url = r3d.json().get("imageUrl")
+    # Check 3D thumbnail state with retries for "Pending"
+    max_retries = 3
+    base_delay = 0.8  # seconds
+    manifest_url = None
+
+    for attempt in range(max_retries):
+        r3d = s.get(f"https://thumbnails.roblox.com/v1/assets-thumbnail-3d?assetId={file_id}", timeout=15)
+        if r3d.status_code != 200:
+            if _is_transient_status(r3d.status_code):
+                raise TransientFetchError(f"3D thumbnail error {r3d.status_code}", retry_after=2)
+            raise Exception(f"3D thumbnail error {r3d.status_code}")
+
+        data = r3d.json()
+        state = data.get("state")
+        manifest_url = data.get("imageUrl")
+
+        if state == "Completed" and manifest_url:
+            break  # success
+
+        if state == "Pending":
+            if attempt < max_retries - 1:
+                time.sleep(base_delay * (attempt + 1))
+                continue
+            # Still pending after retries -> transient
+            raise TransientFetchError("3D thumbnail state still Pending after retries", retry_after=5)
+
+        # State is something else (e.g., "Error", "Moderated") -> permanent failure
+        raise Exception(f"Item tidak punya model 3D (state: {state or 'unknown'})")
+
     if not manifest_url:
-        raise Exception("item ini tidak punya model 3D")
+        raise Exception("Item tidak punya model 3D")
 
     manifest = s.get(manifest_url, timeout=15).json()
     obj_url, mtl_url, tex_hashes, tex_urls = get_obj_urls(manifest)
@@ -3757,6 +3782,14 @@ class _PackageFiles(list):
     Permanent answers (404/403 ...) are not flagged: the asset really has no such texture.
     Callers that cache the result use the flag to avoid pinning a texture-less ZIP."""
     incomplete = False
+
+
+class TransientFetchError(Exception):
+    """Raised when a fetch failed for a transient reason (rate limit, server error, timeout, or pending 3D state).
+    The caller should retry or return 503, NOT fall back to an image ZIP."""
+    def __init__(self, message, retry_after=None):
+        super().__init__(message)
+        self.retry_after = retry_after
 
 
 def _is_transient_status(code):
@@ -5047,6 +5080,14 @@ def item_v2():
             # downloads pointing at a texture file that was never in the ZIP.
             item_name, safe_name, files = _fetch_asset_package(file_id, s, known_name=known_name, include_textures=True)
             pkg_incomplete = bool(getattr(files, "incomplete", False))
+        except TransientFetchError as e:
+            # Transient failure (rate limit, server error, timeout, pending 3D) -> 503, no fallback
+            retry_after = e.retry_after or 5
+            resp = jsonify({"error": str(e), "transient": True})
+            resp.status_code = 503
+            resp.headers["Retry-After"] = str(retry_after)
+            resp.headers["Cache-Control"] = "no-store"
+            return resp
         except Exception as e:
             err = str(e)
             bundle = _resolve_bundle(file_id, s)
@@ -5078,6 +5119,10 @@ def item_v2():
                             if getattr(cfiles, "incomplete", False):
                                 pkg_incomplete = True
                             bundle_results.append((cname, True, None))
+                        except TransientFetchError as te:
+                            # Transient failure in bundle component -> mark incomplete, don't cache
+                            pkg_incomplete = True
+                            bundle_results.append((f"Asset {cid}", False, str(te)))
                         except Exception as ce:
                             bundle_results.append((f"Asset {cid}", False, str(ce)))
                 if not any(r[1] for r in bundle_results):
@@ -5129,6 +5174,8 @@ def item_v2():
         fname = f"{safe_name}_image.zip" if is_image else f"{safe_name}_{'gltf' if fmt=='gltf' else 'fbx' if fmt=='fbx' else 'obj'}.zip"
         resp = Response(buf.read(), mimetype="application/zip",
             headers={"Content-Disposition":content_disposition(f"{fname}")})
+        # Add X-Item-Kind header: "mesh" for real 3D items, "image" for flat images
+        resp.headers["X-Item-Kind"] = "image" if is_image else "mesh"
         # An incomplete ZIP (a bundle component failed, or an FBX conversion fell back
         # to OBJ) must not be pinned in the Worker/CDN cache -- the next try may be whole.
         if (is_bundle and any(not r[1] for r in bundle_results)) or fbx_errors or pkg_incomplete:
@@ -5149,7 +5196,10 @@ def _resolve_batch_entry(raw_id, known_name, s):
 
     try:
         item_name, safe_name, files = _fetch_asset_package(file_id, s, known_name=known_name, include_textures=True)
-        return {"raw_id": raw_id, "kind": "asset", "id": file_id, "name": item_name, "safe_name": safe_name, "files": files}
+        return {"raw_id": raw_id, "kind": "asset", "id": file_id, "name": item_name, "safe_name": safe_name, "files": files, "item_kind": "mesh"}
+    except TransientFetchError as e:
+        # Transient failure -> signal upstream to return 503
+        return {"raw_id": raw_id, "kind": "transient", "id": file_id, "error": str(e), "retry_after": e.retry_after}
     except Exception as e:
         asset_err = str(e)
 
@@ -5161,7 +5211,7 @@ def _resolve_batch_entry(raw_id, known_name, s):
             item_name = known_name or _resolve_item_name(file_id, s) or str(file_id)
             safe_name = "".join(c if c.isalnum() or c in " _-" else "_" for c in item_name).strip() or str(file_id)
             return {"raw_id": raw_id, "kind": "image", "id": file_id, "name": item_name,
-                    "safe_name": safe_name, "files": [(f"{safe_name}.{img_ext}", img_bytes)]}
+                    "safe_name": safe_name, "files": [(f"{safe_name}.{img_ext}", img_bytes)], "item_kind": "image"}
         except Exception:
             return {"raw_id": raw_id, "kind": "error", "id": file_id, "error": asset_err}
 
@@ -5232,6 +5282,20 @@ def item_batch_v2():
                 except Exception as e:
                     results_by_raw_id[raw_id] = {"raw_id": raw_id, "kind": "error", "error": str(e)}
         ordered_results = [results_by_raw_id[raw_id] for raw_id, _ in entries]
+
+        # Check for any transient failures - if found, return 503
+        transient_results = [r for r in ordered_results if r.get("kind") == "transient"]
+        if transient_results:
+            max_retry_after = max(r.get("retry_after", 5) for r in transient_results)
+            resp = jsonify({
+                "error": "Transient failure - some items still processing",
+                "transient": True,
+                "items": [r["raw_id"] for r in transient_results]
+            })
+            resp.status_code = 503
+            resp.headers["Retry-After"] = str(max_retry_after)
+            resp.headers["Cache-Control"] = "no-store"
+            return resp
 
         # Phase 2: write everything into the ZIP in order, single-threaded
         buf = io.BytesIO()
