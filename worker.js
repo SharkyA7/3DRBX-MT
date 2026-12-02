@@ -45,6 +45,7 @@ const ZIP_FORMATS = new Set(["gltf", "obj", "fbx", "bvh"]);
 
 // Canonical URL for a ZIP request, or null if a param looks wrong (then the
 // request goes live to the backend, which answers 400, and nothing is cached).
+// v=2 is added to bypass poisoned cache entries from before the X-Item-Kind fix.
 function canonicalZipUrl(url, params) {
   const out = new URL(url.origin + url.pathname);
   for (const key of params) {
@@ -60,6 +61,8 @@ function canonicalZipUrl(url, params) {
     }
     out.searchParams.set(key, v);
   }
+  // Add version param to bypass old cache entries
+  out.searchParams.set("v", "2");
   return out;
 }
 
@@ -176,6 +179,15 @@ async function handleZip(request, ctx, url, params) {
   // fell back to OBJ) no-store: pass those through without pinning them.
   if (/no-store/i.test(upstream.headers.get("Cache-Control") || "")) {
     return zipResponse(upstream, "miss-nocache");
+  }
+
+  // Don't cache ZIPs for non-mesh items (flat images like Backgrounds, classic
+  // Shirts/Pants) — they are NOT immutable and shouldn't be cached for 7 days.
+  const itemKind = upstream.headers.get("X-Item-Kind");
+  if (itemKind !== "mesh") {
+    const res = zipResponse(upstream, "miss-noitemkind");
+    res.headers.set("Cache-Control", "no-store");
+    return res;
   }
 
   const res = zipResponse(upstream, "miss");

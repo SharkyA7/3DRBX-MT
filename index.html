@@ -99,24 +99,260 @@ h1 span.hl{color:var(--accent);text-shadow:0 0 30px rgba(80,232,244,.6);}
 .trust-banner-label{font-family:var(--font-ui);font-size:12px;font-weight:800;color:var(--white);letter-spacing:.02em;text-align:center;text-transform:uppercase;}
 main{max-width:880px;margin:0 auto;padding:28px 16px 80px}
 
-/* LOADING SCREEN */
+/* LOADING SCREEN - Redesigned */
 .loading-overlay{position:fixed;inset:0;background:var(--bg);z-index:99999;display:flex;align-items:center;justify-content:center;transition:opacity .4s ease,visibility .4s ease;}
 .loading-overlay.hidden{opacity:0;visibility:hidden;pointer-events:none;}
 .loading-overlay.force-show{display:flex!important;opacity:1!important;visibility:visible!important;pointer-events:auto!important;}
-.loading-box{display:flex;flex-direction:column;align-items:center;gap:16px;max-width:320px;padding:24px;}
-.loading-spinner{width:48px;height:48px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin 1s linear infinite;}
-@keyframes spin{to{transform:rotate(360deg);}}
-.loading-title{font-family:var(--font-px);font-size:12px;color:var(--accent);letter-spacing:3px;text-transform:uppercase;}
-.loading-subtitle{font-family:var(--font-ui);font-size:12px;color:var(--muted);text-align:center;min-height:1.2em;}
-.loading-progress{width:100%;height:4px;background:var(--border);border-radius:999px;overflow:hidden;}
-.loading-bar{width:0%;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:999px;transition:width .3s ease;}
-.loading-steps{width:100%;font-family:var(--font-mono);font-size:9px;color:var(--muted);display:flex;flex-direction:column;gap:4px;}
-.loading-step{display:flex;align-items:center;gap:8px;opacity:0.5;transition:opacity .2s;}
-.loading-step.active{opacity:1;color:var(--accent);}
-.loading-step.done{opacity:0.7;color:var(--green);}
-.loading-step::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--border2);flex-shrink:0;transition:background .2s;}
-.loading-step.active::before{background:var(--accent);box-shadow:0 0 6px var(--accent);}
-.loading-step.done::before{background:var(--green);}
+
+.loading-container{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:28px;
+  padding:40px;
+  background:linear-gradient(135deg,var(--s1) 0%,var(--s2) 100%);
+  border:1px solid var(--border);
+  border-radius:14px;
+  box-shadow:0 16px 48px rgba(0,0,0,.7),0 0 0 1px rgba(80,232,244,.08) inset;
+  max-width:480px;
+  width:90%;
+}
+
+.loading-header{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  text-align:center;
+  gap:12px;
+}
+
+.loading-spinner-wrapper{
+  position:relative;
+  width:72px;
+  height:72px;
+}
+
+.loading-spinner-ring{
+  position:absolute;
+  inset:0;
+  border:3px solid transparent;
+  border-top-color:var(--accent);
+  border-right-color:var(--accent2);
+  border-radius:50%;
+  animation:spin 1.2s linear infinite;
+}
+
+.loading-spinner-ring:nth-child(2){
+  inset:12px;
+  border-top-color:var(--green);
+  border-right-color:var(--amber);
+  animation-direction:reverse;
+  animation-duration:1.8s;
+}
+
+.loading-spinner-core{
+  position:absolute;
+  inset:24px;
+  background:radial-gradient(circle at center,rgba(80,232,244,.15) 0%,transparent 70%);
+  border-radius:50%;
+  animation:pulse 2s ease-in-out infinite;
+}
+
+@keyframes pulse{
+  0%,100%{opacity:0.6;transform:scale(1);}
+  50%{opacity:1;transform:scale(1.05);}
+}
+
+.loading-brand{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  font-family:var(--font-px);
+  font-size:11px;
+  font-weight:700;
+  color:var(--accent);
+  letter-spacing:2px;
+  text-transform:uppercase;
+}
+
+.loading-brand::before{
+  content:'';
+  width:8px;
+  height:8px;
+  border-radius:50%;
+  background:var(--accent);
+  box-shadow:0 0 8px var(--accent);
+  animation:pulse 2s ease-in-out infinite;
+}
+
+.loading-title{
+  font-family:var(--font-px);
+  font-size:14px;
+  font-weight:700;
+  color:var(--white);
+  letter-spacing:4px;
+  text-transform:uppercase;
+  margin:0;
+}
+
+/* Loading Progress Section */
+.loading-progress-section{
+  width:100%;
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+}
+
+.loading-progress-header{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  font-family:var(--font-mono);
+  font-size:11px;
+  font-weight:500;
+  color:var(--muted);
+  text-transform:uppercase;
+  letter-spacing:0.5px;
+}
+
+.loading-progress-percent{
+  color:var(--accent);
+  font-weight:700;
+  font-size:13px;
+}
+
+.loading-progress-track{
+  width:100%;
+  height:6px;
+  background:var(--border);
+  border-radius:100px;
+  overflow:hidden;
+  position:relative;
+}
+
+.loading-progress-bar{
+  height:100%;
+  width:0%;
+  background:linear-gradient(90deg,var(--accent),var(--accent2),var(--green));
+  background-size:200% 100%;
+  border-radius:100px;
+  transition:width 400ms cubic-bezier(0.25,0.46,0.45,0.94);
+  animation:gradient-shift 2s linear infinite;
+}
+
+@keyframes gradient-shift{
+  0%{background-position:0% 50%;}
+  100%{background-position:200% 50%;}
+}
+
+.loading-progress-info{
+  font-family:var(--font-mono);
+  font-size:11px;
+  color:var(--gray);
+  text-align:left;
+  min-height:18px;
+  transition:opacity 200ms ease;
+}
+
+/* Loading Stage Cards */
+.loading-stages{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:10px;
+  width:100%;
+  margin-top:8px;
+}
+
+.loading-stage-card{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:8px;
+  padding:14px 10px;
+  background:var(--bg);
+  border:1px solid var(--border);
+  border-radius:10px;
+  transition:all 300ms cubic-bezier(0.25,0.46,0.45,0.94);
+  position:relative;
+  overflow:hidden;
+}
+
+.loading-stage-card::before{
+  content:'';
+  position:absolute;
+  top:0;
+  left:0;
+  right:0;
+  height:2px;
+  background:var(--border);
+  border-radius:10px 10px 0 0;
+  transition:background 300ms ease;
+}
+
+.loading-stage-card.active::before{
+  background:linear-gradient(90deg,var(--accent),var(--accent2));
+}
+
+.loading-stage-card.complete::before{
+  background:var(--green);
+}
+
+.loading-stage-card.complete{
+  border-color:rgba(0,255,179,.2);
+  background:rgba(0,255,179,.06);
+}
+
+.loading-stage-icon{
+  width:28px;
+  height:28px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  background:var(--s1);
+  border:1px solid var(--border);
+  border-radius:50%;
+  font-size:12px;
+  color:var(--muted);
+  transition:all 300ms ease;
+}
+
+.loading-stage-card.active .loading-stage-icon{
+  border-color:var(--accent);
+  color:var(--accent);
+  box-shadow:0 0 16px rgba(80,232,244,.4);
+  animation:pulse 1.5s ease-in-out infinite;
+}
+
+.loading-stage-card.complete .loading-stage-icon{
+  border-color:var(--green);
+  background:var(--green);
+  color:var(--bg);
+}
+
+.loading-stage-label{
+  font-family:var(--font-ui);
+  font-size:10px;
+  font-weight:600;
+  color:var(--muted);
+  text-align:center;
+  text-transform:uppercase;
+  letter-spacing:0.3px;
+  transition:color 300ms ease;
+}
+
+.loading-stage-card.active .loading-stage-label{
+  color:var(--accent);
+}
+
+.loading-stage-card.complete .loading-stage-label{
+  color:var(--green);
+}
+
+/* Responsive for loading stages */
+@media (max-width:480px){
+  .loading-stages{grid-template-columns:repeat(2,1fr);}
+  .loading-container{padding:28px 20px;}
+}
 
 /* Prevent scroll & hide content while loading */
 body.loading{overflow:hidden;}
@@ -1203,19 +1439,55 @@ window.downloadModelOBJZip = async function(customStatusEl, customBtn){
 </script>
 
 <script src="https://cdn.jsdelivr.net/npm/motion@12/dist/motion.js"></script>
+<script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body>
 
 <!-- LOADING SCREEN -->
-<div class="loading-overlay" id="loading-overlay" role="status" aria-live="polite">
-  <div class="loading-box">
-    <div class="loading-spinner"></div>
-    <div class="loading-title" data-t-id="LOADING" data-t-en="LOADING">LOADING</div>
-    <div class="loading-subtitle" id="loading-subtitle" data-t-id="Memuat aset..." data-t-en="Loading assets...">Memuat aset...</div>
-    <div class="loading-progress">
-      <div class="loading-bar" id="loading-bar"></div>
+<div class="loading-overlay fixed inset-0 z-[99999] flex items-center justify-center bg-[var(--bg)] transition-opacity duration-400" id="loading-overlay" role="status" aria-live="polite">
+  <div class="loading-container w-full max-w-xs mx-4 p-8 bg-gradient-to-br from-[var(--s1)] to-[var(--s2)] border border-[var(--border)] rounded-xl shadow-[0_16px_48px_rgba(0,0,0,0.7)] relative overflow-hidden">
+    <!-- Header with Spinner & Brand -->
+    <div class="loading-header flex flex-col items-center text-center gap-3">
+      <div class="loading-spinner-wrapper relative w-18 h-18">
+        <div class="loading-spinner-ring absolute inset-0 border-3 border-transparent border-t-[var(--accent)] border-r-[var(--accent2)] rounded-full animate-spin" style="animation: spin 1.2s linear infinite;"></div>
+        <div class="loading-spinner-ring absolute inset-3 border-3 border-transparent border-t-[var(--green)] border-r-[var(--amber)] rounded-full animate-spin" style="animation: spin 1.8s linear infinite reverse;"></div>
+        <div class="loading-spinner-core absolute inset-6 bg-gradient-to-r from-[rgba(80,232,244,0.15)] to-transparent rounded-full animate-pulse" style="animation: pulse 2s ease-in-out infinite;"></div>
+      </div>
+      <div class="loading-brand flex items-center gap-2 font-[var(--font-px)] text-xs font-bold text-[var(--accent)] uppercase tracking-wider">3DRBXMT</div>
+      <h2 class="loading-title font-[var(--font-px)] text-base font-bold text-[var(--white)] uppercase tracking-widest" id="loading-title" data-t-id="MEMUAT" data-t-en="LOADING">LOADING</h2>
     </div>
-    <div class="loading-steps" id="loading-steps"></div>
+
+    <!-- Progress Bar with Percentage & Info -->
+    <div class="loading-progress-section w-full flex flex-col gap-2.5 mt-4">
+      <div class="loading-progress-header flex justify-between items-center font-[var(--font-mono)] text-xs font-medium text-[var(--muted)] uppercase tracking-wider">
+        <span id="loading-stage-text" data-t-id="Memuat aset..." data-t-en="Loading assets...">Loading assets...</span>
+        <span class="loading-progress-percent text-[var(--accent)] font-bold text-sm" id="loading-percent">0%</span>
+      </div>
+      <div class="loading-progress-track w-full h-1.5 bg-[var(--border)] rounded-full overflow-hidden relative">
+        <div class="loading-progress-bar h-full w-0 bg-gradient-to-r from-[var(--accent)] via-[var(--accent2)] to-[var(--green)] bg-[length:200%_100%] rounded-full transition-all duration-400 ease-[cubic-bezier(0.25,0.46,0.45,0.94)] animate-gradient-shift" id="loading-bar" style="animation: gradient-shift 2s linear infinite;"></div>
+      </div>
+      <div class="loading-progress-info font-[var(--font-mono)] text-xs text-[var(--gray)] text-left min-h-[18px] transition-opacity duration-200" id="loading-info" data-t-id="Memuat font, ikon & gaya..." data-t-en="Loading fonts, icons & styles...">Loading fonts, icons & styles...</div>
+    </div>
+
+    <!-- Stage Cards -->
+    <div class="loading-stages grid grid-cols-4 gap-2 w-full mt-2" id="loading-stages">
+      <div class="loading-stage-card relative flex flex-col items-center gap-2 px-2 py-4 bg-[var(--bg)] border border-[var(--border)] rounded-xl transition-all duration-300 ease-out" data-stage="fonts">
+        <div class="loading-stage-indicator absolute inset-x-0 top-0 h-1 bg-[var(--border)] rounded-t-xl transition-colors duration-300"></div>
+        <span class="loading-stage-label font-[var(--font-ui)] text-xs font-semibold text-[var(--muted)] text-center uppercase tracking-wider transition-all duration-300 relative z-10" data-t-id="Font" data-t-en="Fonts">Fonts</span>
+      </div>
+      <div class="loading-stage-card relative flex flex-col items-center gap-2 px-2 py-4 bg-[var(--bg)] border border-[var(--border)] rounded-xl transition-all duration-300 ease-out" data-stage="icons">
+        <div class="loading-stage-indicator absolute inset-x-0 top-0 h-1 bg-[var(--border)] rounded-t-xl transition-colors duration-300"></div>
+        <span class="loading-stage-label font-[var(--font-ui)] text-xs font-semibold text-[var(--muted)] text-center uppercase tracking-wider transition-all duration-300 relative z-10" data-t-id="Ikon" data-t-en="Icons">Icons</span>
+      </div>
+      <div class="loading-stage-card relative flex flex-col items-center gap-2 px-2 py-4 bg-[var(--bg)] border border-[var(--border)] rounded-xl transition-all duration-300 ease-out" data-stage="scripts">
+        <div class="loading-stage-indicator absolute inset-x-0 top-0 h-1 bg-[var(--border)] rounded-t-xl transition-colors duration-300"></div>
+        <span class="loading-stage-label font-[var(--font-ui)] text-xs font-semibold text-[var(--muted)] text-center uppercase tracking-wider transition-all duration-300 relative z-10" data-t-id="Skrip" data-t-en="Scripts">Scripts</span>
+      </div>
+      <div class="loading-stage-card relative flex flex-col items-center gap-2 px-2 py-4 bg-[var(--bg)] border border-[var(--border)] rounded-xl transition-all duration-300 ease-out" data-stage="viewer">
+        <div class="loading-stage-indicator absolute inset-x-0 top-0 h-1 bg-[var(--border)] rounded-t-xl transition-colors duration-300"></div>
+        <span class="loading-stage-label font-[var(--font-ui)] text-xs font-semibold text-[var(--muted)] text-center uppercase tracking-wider transition-all duration-300 relative z-10" data-t-id="Viewer" data-t-en="Viewer">Viewer</span>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -3281,8 +3553,40 @@ async function downloadCatalog(format){
     // &name= dikirim supaya penamaan file di dalam ZIP dijamin sama persis dengan yang tampil di preview
     const srcFmt = (format === 'fbx') ? 'fbx' : 'gltf';
     const res=await fetch(`${EDGE_BASE}/api/v2/item?id=${currentAssetId}&format=${srcFmt}&name=${encodeURIComponent(name)}`);
+
+    // Handle transient failures (503) - model still processing
+    if(res.status === 503){
+      const data = await res.json().catch(()=>({}));
+      const retryAfter = res.headers.get('Retry-After') || '5';
+      st('cat-status', `⏳ Model belum siap (${data.error||'3D thumbnail pending'}) — coba lagi dalam ${retryAfter}s`, 'loading');
+      // Auto-retry once after the suggested delay
+      setTimeout(() => downloadCatalog(format), Math.min(parseInt(retryAfter)*1000, 10000));
+      return;
+    }
+
     if(!res.ok){ const e=await res.json(); throw e; }
     const blob=await res.blob();
+
+    // Check if ZIP contains an .obj file (for non-gltf formats that download ZIP directly)
+    if(format !== 'gltf'){
+      try {
+        const zip = await JSZip.loadAsync(blob);
+        const hasObj = Object.keys(zip.files).some(f => f.toLowerCase().endsWith('.obj'));
+        if(!hasObj){
+          // Check if it's an image-only item (X-Item-Kind: image)
+          const itemKind = res.headers.get('X-Item-Kind');
+          if(itemKind === 'image'){
+            st('cat-status', `ℹ Item ini adalah aset gambar datar (Background/Shirt/Pants classic) — tidak punya mesh 3D.`, 'warn');
+          } else {
+            st('cat-status', `✗ Model tidak tersedia untuk item ini. Coba lagi nanti.`, 'err');
+          }
+          return;
+        }
+      } catch(e) {
+        // If we can't read the ZIP, continue anyway (maybe corrupted)
+        console.warn('Could not verify ZIP contents:', e);
+      }
+    }
 
     if(format === 'gltf'){
       if(!window.convertZipToGLB){ throw new Error("Konverter GLB belum siap, coba lagi sebentar."); }
@@ -8443,118 +8747,106 @@ async function checkMaintenanceStatus(){
 
 document.addEventListener('DOMContentLoaded', checkMaintenanceStatus);
 
-// Loading screen controller
+// Loading screen controller - Redesigned with stage cards
 (function(){
   const overlay = document.getElementById('loading-overlay');
   const bar = document.getElementById('loading-bar');
-  const subtitle = document.getElementById('loading-subtitle');
-  const stepsContainer = document.getElementById('loading-steps');
+  const percentEl = document.getElementById('loading-percent');
+  const stageText = document.getElementById('loading-stage-text');
+  const infoEl = document.getElementById('loading-info');
+  const titleEl = document.getElementById('loading-title');
   const body = document.body;
 
   // Anti-bypass: force body loading state immediately
   body.classList.add('loading');
   overlay.classList.add('force-show');
 
-  const steps = [
-    { id: 'fonts', label: 'Loading fonts...', weight: 15 },
-    { id: 'icons', label: 'Loading icons...', weight: 10 },
-    { id: 'styles', label: 'Applying styles...', weight: 10 },
-    { id: 'scripts', label: 'Initializing scripts...', weight: 25 },
-    { id: 'viewer', label: 'Preparing 3D viewer...', weight: 20 },
-    { id: 'ready', label: 'Ready!', weight: 20 }
+  const stages = [
+    { id: 'fonts', label: 'Fonts', progress: 15, info: 'Loading fonts, icons & styles...' },
+    { id: 'icons', label: 'Icons', progress: 30, info: 'Loading icon assets & sprites...' },
+    { id: 'scripts', label: 'Scripts', progress: 65, info: 'Initializing scripts & modules...' },
+    { id: 'viewer', label: 'Viewer', progress: 90, info: 'Preparing 3D viewer & WebGL...' },
+    { id: 'ready', label: 'Ready', progress: 100, info: 'All systems operational!' }
   ];
 
-  // Build step elements
-  steps.forEach(step => {
-    const el = document.createElement('div');
-    el.className = 'loading-step';
-    el.id = 'step-' + step.id;
-    el.textContent = step.label;
-    stepsContainer.appendChild(el);
-  });
+  // Get stage card elements
+  const stageCards = document.querySelectorAll('.loading-stage-card');
 
-  let progress = 0;
-  let currentStep = 0;
+  let loadingCurrentStage = 0;
+  let loadingAnimationFrame = null;
 
-  function updateProgress() {
-    if (currentStep >= steps.length) return;
+  function simulateLoadingProgress() {
+    function updateStage(stageIndex) {
+      if (stageIndex >= stages.length) return;
 
-    const step = steps[currentStep];
-    const stepEl = document.getElementById('step-' + step.id);
-    if (stepEl) stepEl.classList.add('active');
+      const stage = stages[stageIndex];
+      loadingCurrentStage = stageIndex;
 
-    subtitle.textContent = step.label;
-
-    // Animate progress bar
-    const targetProgress = progress + step.weight;
-    const duration = 800;
-    const startTime = Date.now();
-    const startProgress = progress;
-
-    function animate() {
-      const elapsed = Date.now() - startTime;
-      const t = Math.min(elapsed / duration, 1);
-      const eased = 1 - Math.pow(1 - t, 3); // ease-out cubic
-      progress = startProgress + (targetProgress - startProgress) * eased;
-      bar.style.width = progress + '%';
-
-      if (t < 1) {
-        requestAnimationFrame(animate);
-      } else {
-        progress = targetProgress;
-        bar.style.width = progress + '%';
-        if (stepEl) {
-          stepEl.classList.remove('active');
-          stepEl.classList.add('done');
-        }
-        currentStep++;
-        if (currentStep < steps.length) {
-          setTimeout(updateProgress, 150);
+      // Update stage cards
+      stageCards.forEach((card, i) => {
+        card.classList.remove('active', 'complete');
+        const indicator = card.querySelector('.loading-stage-indicator');
+        const label = card.querySelector('.loading-stage-label');
+        if (i < stageIndex) {
+          card.classList.add('complete');
+          if (indicator) indicator.style.background = 'var(--green)';
+          if (label) label.style.color = 'var(--green)';
+        } else if (i === stageIndex) {
+          card.classList.add('active');
+          if (indicator) indicator.style.background = 'linear-gradient(90deg, var(--accent), var(--accent2))';
+          if (label) label.style.color = 'var(--accent)';
         } else {
-          // All done - hide loading screen
-          setTimeout(() => {
-            overlay.classList.add('hidden');
-            overlay.classList.remove('force-show');
-            body.classList.remove('loading');
-            setTimeout(() => overlay.style.display = 'none', 400);
-          }, 300);
+          if (indicator) indicator.style.background = 'var(--border)';
+          if (label) label.style.color = 'var(--muted)';
         }
-      }
+      });
+
+      // Animate progress bar to target
+      const targetProgress = stage.progress;
+      let currentProgress = parseFloat(bar.style.width) || 0;
+
+      const animateProgress = () => {
+        const diff = targetProgress - currentProgress;
+        if (Math.abs(diff) > 0.5) {
+          currentProgress += diff * 0.15;
+          bar.style.width = currentProgress + '%';
+          percentEl.textContent = Math.round(currentProgress) + '%';
+          loadingAnimationFrame = requestAnimationFrame(animateProgress);
+        } else {
+          bar.style.width = targetProgress + '%';
+          percentEl.textContent = targetProgress + '%';
+
+          // Update text
+          stageText.textContent = stage.label;
+          infoEl.textContent = stage.info;
+          titleEl.textContent = stage.label;
+
+          // Move to next stage after a delay
+          if (stageIndex < stages.length - 1) {
+            setTimeout(() => updateStage(stageIndex + 1), 600);
+          } else {
+            // All done - hide overlay
+            setTimeout(() => {
+              overlay.classList.add('hidden');
+              overlay.classList.remove('force-show');
+              body.classList.remove('loading');
+              setTimeout(() => overlay.style.display = 'none', 400);
+            }, 800);
+          }
+        }
+      };
+
+      animateProgress();
     }
-    animate();
+
+    // Start loading sequence
+    updateStage(0);
   }
 
-  // Anti-bypass: restore loading overlay if removed via DevTools/extensions
-  const observer = new MutationObserver(() => {
-    if (body.classList.contains('loading')) {
-      if (!document.body.contains(overlay)) {
-        document.body.prepend(overlay);
-      }
-      overlay.classList.add('force-show');
-      overlay.classList.remove('hidden');
-      overlay.style.display = 'flex';
-    }
-  });
-  observer.observe(document.body, { childList: true, subtree: true });
-
-  // Also re-apply on any DOM change attempt
-  document.addEventListener('DOMNodeRemoved', (e) => {
-    if (e.target === overlay && body.classList.contains('loading')) {
-      setTimeout(() => {
-        if (body.classList.contains('loading')) {
-          document.body.prepend(overlay);
-          overlay.classList.add('force-show');
-          overlay.classList.remove('hidden');
-          overlay.style.display = 'flex';
-        }
-      }, 0);
-    }
-  }, true);
-
-  // Start loading animation
-  if (overlay && bar && subtitle) {
-    updateProgress();
-  }
+  // Small delay to show the loading screen
+  setTimeout(() => {
+    simulateLoadingProgress();
+  }, 300);
 })();
 // Register Service Worker for PWA with full update UI flow
 if ('serviceWorker' in navigator) {
