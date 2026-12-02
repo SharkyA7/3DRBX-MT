@@ -6605,6 +6605,11 @@ def privacy_page():
     from flask import send_from_directory
     return send_from_directory(os.path.dirname(os.path.abspath(__file__)) + "/../", "privacy.html")
 
+@app.get("/about")
+def about_page():
+    from flask import send_from_directory
+    return send_from_directory(os.path.dirname(os.path.abspath(__file__)) + "/../", "about.html")
+
 @app.get("/terms")
 def terms_page():
     from flask import send_from_directory

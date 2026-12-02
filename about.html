@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>About 3DRBX-MT</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#05050d;--s1:#0c0c1a;--s2:#12122a;--red:#e8000b;--rb:#ff1a24;--rg:rgba(232,0,11,.18);--rd:rgba(232,0,11,.08);--green:#00ff99;--white:#eeeef8;--gray:#5a5a7a;--gray2:#3a3a5a}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--white);font-family:'Share Tech Mono',monospace;min-height:100vh;
+  background-image:linear-gradient(rgba(232,0,11,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(232,0,11,.04) 1px,transparent 1px);
+  background-size:40px 40px}
+header{text-align:center;padding:40px 20px 24px}
+h1{font-family:'Press Start 2P',monospace;font-size:clamp(10px,2vw,16px);color:var(--rb);
+   text-shadow:0 0 20px rgba(232,0,11,.6);letter-spacing:2px;line-height:1.8}
+.sub{font-size:10px;color:var(--gray);letter-spacing:3px;margin-top:8px}
+.scan{width:100%;height:1px;background:linear-gradient(90deg,transparent,var(--red),transparent);margin-top:20px;opacity:.5}
+main{max-width:760px;margin:0 auto;padding:24px 16px 80px}
+.card{background:var(--s1);border:1px solid var(--red);
+  box-shadow:0 0 0 1px var(--rd),0 0 24px var(--rg);border-radius:4px;padding:28px;margin-bottom:18px;position:relative}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--rb),transparent)}
+.section-title{font-family:'Press Start 2P',monospace;font-size:9px;color:var(--rb);letter-spacing:2px;margin-bottom:16px;display:flex;align-items:center;gap:6px}
+.section-title::before{content:'▶';font-size:7px}
+p{font-size:12px;line-height:1.9;color:var(--white);margin-bottom:12px}
+ul{margin:10px 0 12px 18px}
+li{font-size:12px;line-height:1.8;color:var(--white);margin-bottom:6px}
+li::marker{color:var(--red)}
+.highlight{color:var(--green);font-weight:bold}
+.warn{color:#ffaa00}
+.back{display:inline-block;font-family:'Press Start 2P',monospace;font-size:8px;color:var(--gray);
+  text-decoration:none;padding:10px 16px;border:1px solid var(--gray2);border-radius:3px;
+  margin-bottom:20px;transition:all .2s}
+.back:hover{color:var(--white);border-color:var(--red)}
+.updated{font-size:10px;color:var(--gray);text-align:right;margin-top:8px}
+footer{text-align:center;padding:20px;font-size:9px;color:var(--gray)}
+h2{font-family:'Press Start 2P',monospace;font-size:11px;color:var(--rb);letter-spacing:2px;margin:24px 0 12px;text-shadow:0 0 12px rgba(232,0,11,.4)}
+h3{font-family:'Share Tech Mono',monospace;font-size:12px;color:var(--green);margin:18px 0 8px}
+a{color:var(--green);text-decoration:underline}
+a:hover{color:var(--white)}
+blockquote{border-left:3px solid var(--rb);padding-left:16px;margin:16px 0;color:var(--white);font-style:italic}
+code{font-family:'Share Tech Mono',monospace;font-size:11px;background:var(--s2);padding:2px 6px;border-radius:3px;color:var(--green)}
+pre{background:var(--s2);border:1px solid var(--border);border-radius:4px;padding:16px;overflow-x:auto;margin:12px 0}
+pre code{background:none;padding:0;font-size:11px;line-height:1.8}
+table{width:100%;border-collapse:collapse;margin:12px 0;font-size:11px}
+th,td{border:1px solid var(--gray2);padding:8px 12px;text-align:left}
+th{background:var(--s2);color:var(--rb);font-family:'Press Start 2P',monospace;font-size:8px;letter-spacing:1px}
+td{color:var(--white)}
+</style>
+</head>
+<body>
+<header>
+  <h1>ROBLOX 3D DOWNLOADER</h1>
+  <div class="sub">ABOUT 3DRBX-MT</div>
+  <div class="scan"></div>
+</header>
+<main>
+  <a href="/" class="back">← BACK TO APP</a>
+
+  <div class="card">
+    <div class="section-title">OVERVIEW</div>
+    <p><strong>3DRBX-MT</strong> — The Next-Gen 3D Roblox Model Migration Tool.</p>
+    <p>Website: <a href="https://getrbx3d.qzz.io">getrbx3d.qzz.io</a> · Source code: <a href="https://github.com/SharkyA7/3DRBX-MT">github.com/SharkyA7/3DRBX-MT</a></p>
+    <p>3DRBX-MT downloads Roblox assets and converts them into formats you can use in other software. It supports player avatars, catalog items and accessories, audio from Roblox Creator, 2D images (profile wallpapers and textures), videos, fonts and 3D model assets. It works on mobile, tablet, laptop and PC.</p>
+    <p>Exported files can be imported into Roblox Studio, Blender, Unreal Engine, Unity, Prisma 3D, Nomad Sculpt and PolyX3D.</p>
+  </div>
+
+  <div class="card">
+    <div class="section-title">PRIVACY &amp; SECURITY</div>
+    <ul>
+      <li>3DRBX-MT never asks for your personal data and never forces you to log in.</li>
+      <li>Logging in with Roblox is optional. It uses the official Roblox OAuth and is only used to give you higher request limits and to save Catalog Codes.</li>
+      <li>Your Roblox password and credentials stay on Roblox's servers. 3DRBX-MT never sees or stores them, and never stores users' Roblox cookies.</li>
+      <li>If you log in, 3DRBX-MT keeps only what its features need, such as your public Roblox user ID and the Catalog Codes you save. Nothing is being stored.</li>
+      <li>The server only shows public information about what you download, such as asset IDs, item names and avatar info.</li>
+      <li>The site is protected by Cloudflare SSL/TLS encryption and 3DRBX-MT's own security layers.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <div class="section-title">TERMS OF USE</div>
+    <ul>
+      <li>3DRBX-MT is open source under the MIT License. You may view, use and modify the code, as long as you keep the copyright notice.</li>
+      <li>Do not use this code or repository to steal Roblox accounts or harm other users.</li>
+      <li>Please do not change the Python backend unless you understand what you are changing.</li>
+      <li>Downloaded assets belong to Roblox and the original creators. Do not re-upload, resell or claim other people's work as your own.</li>
+      <li>I am not responsible for explicit or inappropriate characters or assets that users choose to download. Use this tool at your own risk.</li>
+      <li>3DRBX-MT is an unofficial tool. It is not affiliated with or endorsed by Roblox Corporation.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <div class="section-title">WHAT THE NAME MEANS</div>
+    <p><strong>3DRBX</strong> comes from "3D" and "Roblox". The tool downloads Roblox assets and turns them into 3D models you can download.</p>
+    <p><strong>3DRBX-M</strong> stands for <strong>.RBXM, Model and Migration</strong>. The tool supports .RBXM files (in the 3D Assets feature, which is still in beta, and complex files may not convert) and migrates your Roblox 3D models to your devices as .OBJ, GLTF/GLB and FBX files.</p>
+    <p><strong>3DRBX-MT</strong> adds <strong>T for Tools</strong>. The site is an all-in-one toolbox, including a Texture Generator that edits textures and creates Albedo, Metallic, Emissive, Roughness and other maps. It also includes a texture upscaler that runs locally on your device and uses mathematics instead of AI, so textures never turn into unrecognizable AI guesses.</p>
+  </div>
+
+  <h2>FEATURES</h2>
+
+  <div class="card">
+    <div class="section-title">1. AVATAR</div>
+    <p>Download any player's avatar by typing their username (for example <code>Player_bacon</code>) or their user ID. After fetching, choose a file type: OBJ or GLTF/GLB. Processing is optimized, so it should be quick.</p>
+  </div>
+
+  <div class="card">
+    <div class="section-title">2. CATALOG</div>
+    <p>Download any item from the Roblox Marketplace, such as accessories, hats and shirts. You can search the catalog directly on the site, without leaving to search on roblox.com and copy IDs. Click an item and it is fetched automatically.</p>
+    <p><strong>Packed Catalog:</strong> search and fetch several items first, then download everything you picked in one go instead of one by one.</p>
+    <p><strong>User Catalog:</strong> fetch what a player is wearing and it is added to your Packed Catalog automatically. This only supports OBJ downloads, not GLTF/GLB.</p>
+  </div>
+
+  <div class="card">
+    <div class="section-title">3. CATALOG CODE</div>
+    <p>Send your Packed Catalog to Catalog Code to save it as a code. Logging in with Roblox is required to save a code. You can keep the code private or make it public so others can use it.</p>
+  </div>
+
+  <div class="card">
+    <div class="section-title">4. AUDIO</div>
+    <p>Go to create.roblox.com, open Audio, search for a sound and copy its ID. Paste the ID into 3DRBX-MT and download. Audio is saved in Roblox's original .ogg format.</p>
+  </div>
+
+  <div class="card">
+    <div class="section-title">5. 3D ASSETS (BETA)</div>
+    <p>Download 3D model assets from create.roblox.com as RBXM or GLB.</p>
+  </div>
+
+  <div class="card">
+    <div class="section-title">6. 2D ASSETS</div>
+    <p>Download 2D images, videos and fonts from create.roblox.com. Paste the ID and choose a download option.</p>
+  </div>
+
+  <div class="card">
+    <div class="section-title">7. FLIPBOOK</div>
+    <p>Create or edit animated textures and sprite sheets for Roblox ParticleEmitters, Beams, UI animations, or script-animated mesh surfaces.</p>
+    <ul>
+      <li><strong>Frame arrangement and grid packing:</strong> packs separate image frames into one grid (such as 2x2, 4x4, 8x8, or custom rows and columns) so Roblox can play them one after another as an animation.</li>
+      <li><strong>Editing and playback check:</strong> adjust frame order, spacing or individual frames, and preview the animation loop before exporting the final sprite sheet.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <div class="section-title">8. UV EDITOR</div>
+    <p>View, check and adjust how a 2D texture wraps around your 3D model, without opening heavy desktop software.</p>
+    <ul>
+      <li><strong>UV map overlay:</strong> shows the model's flattened 2D wireframe (UV islands) on top of your texture, so you can see which part of the image covers each face.</li>
+      <li><strong>Alignment and seam fixing:</strong> move, scale or align texture details to match the UV layout. This prevents misplaced logos, stretched patterns and visible seams before you export the final model and textures.</li>
+      <li><strong>GPU option:</strong> the UV Editor can use your device's GPU through WebGPU.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <div class="section-title">9. ROBLOX MATERIALS</div>
+    <p>Quick, free access to official Roblox PBR materials, such as Plastic, Wood, Metal, Concrete, Fabric and Cobblestone. Use them as base textures, overlays or references for your own models.</p>
+    <p>This connects directly to MaximumADHD's public Roblox-Materials repository on GitHub (<a href="https://github.com/MaximumADHD/Roblox-Materials">github.com/MaximumADHD/Roblox-Materials</a>). You can browse and download clean PNG maps: Color (Albedo), Normal, Metalness, Roughness, Height and TintMask. Combine them with your textures or import them into your 3D software.</p>
+  </div>
+
+  <div class="card">
+    <div class="section-title">10. 3D TEXTURE PREVIEW</div>
+    <p>Test your generated or edited PBR textures on a 3D mesh before downloading or importing them into Roblox Studio, Blender, Prisma 3D or Nomad Sculpt. This saves time if a texture looks stretched, misaligned or badly shaded.</p>
+    <p>It applies your active texture maps (Albedo, Normal, Metallic, Roughness and Emissive) in real time, so you can rotate and zoom to see how light reacts across the surface.</p>
+    <p><strong>Why is Curvature not included?</strong> Roblox's PBR system (SurfaceAppearance and MaterialVariant) has no separate Curvature slot. Curvature is only a 2D helper used to create edge wear, highlights or dirt masks that get baked into your Albedo or Roughness maps.</p>
+  </div>
+
+  <div class="card">
+    <div class="section-title">11. TEXTURE UPSCALER</div>
+    <p>The upscaler makes textures larger and sharper locally on your device, using mathematical resampling filters instead of AI. Filters are grouped below.</p>
+
+    <h3>A. Lanczos (windowed sinc)</h3>
+    <p>Lanczos is a mathematical resampling filter. An ideal sinc filter reconstructs images cleanly but extends forever, so Lanczos multiplies it by a window function and cuts it off at a set radius, set by the lobe count (a).</p>
+    <p>Modes: <strong>Lanczos2</strong> (2 lobes, faster), <strong>Lanczos3</strong> (3 lobes, sharp, good for photos), <strong>Lanczos4</strong> (4 lobes, sharper), <strong>Lanczos5</strong> (5 lobes, maximum sharpness).</p>
+
+    <h3>B. Mitchell-Netravali (cubic splines)</h3>
+    <p>A two-parameter (B, C) cubic filter that balances sharpness and smoothness.</p>
+    <p>Modes: <strong>Hermite</strong> (B=0, C=0), <strong>Catmull-Rom</strong> (B=0, C=0.5), <strong>Mitchell</strong> (B=1/3, C=1/3), <strong>Robidoux</strong>, <strong>RobidouxSharp</strong>.</p>
+
+    <h3>C. B-Spline</h3>
+    <p>Smooth filters that prefer clean gradients over aggressive sharpening.</p>
+    <p>Modes: <strong>Spline16</strong>, <strong>Spline36</strong>, <strong>Spline64</strong>, <strong>2xSSAA Spline64</strong> (max quality, 2 passes).</p>
+
+    <h3>D. Windowed sinc (other windows)</h3>
+    <p>Modes: <strong>Hamming</strong> (less ringing), <strong>Blackman-Harris</strong> (low ringing), <strong>Kaiser</strong> (adjustable, alpha=4).</p>
+
+    <h3>E. EWA Jinc (elliptical weighted average)</h3>
+    <p>Uses a circular sampling area instead of a square grid, so diagonal edges and rotated textures look smoother.</p>
+    <p>Modes: <strong>EWA Jinc</strong>, <strong>EWA Jinc Sharp</strong>.</p>
+
+    <h3>F. GEGL Recursive</h3>
+    <p>Non-linear resampling from GIMP/GEGL that adapts to local contrast.</p>
+    <p>Modes: <strong>NoHalo</strong> (no ringing), <strong>LoHalo</strong> (balanced, slight halo).</p>
+
+    <h3>G. Edge-directed / game upscalers</h3>
+    <p>Shader-based upscalers that detect edge direction and rebuild crisp shapes.</p>
+    <p>Modes: <strong>AMD FSR 1.0 EASU</strong>, <strong>NVIDIA Image Scaling (NIS)</strong>, <strong>RAVU KrigBilateral</strong>.</p>
+
+    <h3>H. Pixel art / pattern matching</h3>
+    <p>For low-resolution sprites, retro textures and hard-edged graphics.</p>
+    <p>Modes: <strong>xBRZ</strong> (2x, 3x, 4x), <strong>ScalePx</strong> (2x, 3x), <strong>Nearest</strong> (no blur).</p>
+
+    <h3>I. Post-processing (Pass 2, optional)</h3>
+    <p>Second-pass filters applied after upscaling.</p>
+    <p>Modes: <strong>AMD CAS</strong>, <strong>RCAS</strong>, <strong>Unsharp Mask</strong>, <strong>Bilateral Filter</strong>, <strong>Guided Filter</strong>.</p>
+  </div>
+
+  <div class="card">
+    <div class="section-title">PERFORMANCE &amp; HARDWARE</div>
+    <blockquote>
+      <strong>Warning:</strong> upscaling runs on your own device, with no cloud servers. Some filters need a lot of processing power, especially on 2K/4K textures and on mobile devices.
+    </blockquote>
+    <p><strong>Heaviest (slowest, highest load):</strong> 2xSSAA Spline64, EWA Jinc, Lanczos5, Spline64, NoHalo/LoHalo, xBRZ 4x.</p>
+    <p><strong>GPU-heavy (shader and parallel math):</strong> FSR 1.0 EASU, NVIDIA NIS, RAVU KrigBilateral, Pass 2 filters (CAS, RCAS, Bilateral, Guided).</p>
+    <p><strong>CPU-heavy (when running on CPU or software fallback):</strong> Multi-lobe filters (Lanczos4, Lanczos5, Spline64), EWA Jinc, GEGL (NoHalo/LoHalo), xBRZ.</p>
+    <p><strong>Lightweight and fast (recommended for mobile and quick batches):</strong> Nearest, Hermite, Catmull-Rom, Mitchell, Spline16, Lanczos2.</p>
+  </div>
+
+  <div class="card">
+    <div class="section-title">"ACTIVATE GPU" OPTION</div>
+    <p>When enabled, 3DRBX-MT uses WebGPU to offload supported shader, image and texture math to your GPU instead of running everything on CPU threads.</p>
+    <ul>
+      <li><strong>Automatic CPU fallback:</strong> if the GPU is unavailable, fails to start, or doesn't support a filter, 3DRBX-MT switches to the CPU so the upscale still finishes.</li>
+      <li><strong>Pros:</strong> faster shader and post-processing filters, and less CPU strain.</li>
+      <li><strong>Caveats:</strong> CPU-bound filters will not get faster with GPU on. GPU mode also uses VRAM or shared memory, so large textures or long multi-pass chains can slow down, run out of memory, or reset the browser on low-RAM devices.</li>
+      <li>If the GPU glitches or crashes, turn the option off to use standard processing.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <div class="section-title">SOURCE CODE, CREDITS &amp; LICENSE</div>
+    <p><strong>Source code:</strong> <a href="https://github.com/SharkyA7/3DRBX-MT">github.com/SharkyA7/3DRBX-MT</a></p>
+    <p><strong>License:</strong> MIT. Keep the copyright notice when you reuse the code.</p>
+    <p><strong>Created and maintained by</strong> Shafarois (GitHub: SharkyA7).</p>
+
+    <h3>Built with help from</h3>
+    <ul>
+      <li><strong>Faizdzn</strong> (rblxapi_backend): Roblox endpoints and backend code that 3DRBX-MT's catalog and avatar downloads are based on.</li>
+      <li><strong>MaximumADHD:</strong> Roblox file-format work and the Roblox-Materials PBR sets, which helped 3DRBX-MT keep supporting RBXM and Roblox assets.</li>
+      <li><strong>Mio3 UV (Mio):</strong> the UV Editor tools are based on this code.</li>
+      <li><strong>TextureWizz:</strong> the idea for the Texture Generator and Flipbook tools. <a href="https://texturewiz.com/">texturewiz.com/</a></li>
+      <li><strong>Roblox Corporation:</strong> all assets belong to Roblox and the original creators.</li>
+    </ul>
+
+    <h3>Infrastructure &amp; thanks</h3>
+    <ul>
+      <li><strong>Cloudflare:</strong> SSL/TLS encryption, security protection, CDN speed and Workers edge caching. Thank you for keeping 3DRBX-MT safe and fast.</li>
+      <li><strong>Vercel</strong> (backend hosting), <strong>Supabase</strong> (database) and <strong>GitHub</strong> (code and deployment).</li>
+      <li><strong>WebGPU:</strong> the W3C GPU for the Web Working Group, and the browser teams behind Dawn (Chrome/Edge), wgpu (Firefox) and WebKit (Safari).</li>
+    </ul>
+
+    <h3>Libraries</h3>
+    <p>three.js (MIT) · JSZip (MIT/GPLv3) · msgpack-javascript (ISC) · Motion (MIT) · Flask, httpx and python-dotenv (BSD) · cloudscraper and supabase (MIT) · requests, bcrypt and msgpack (Apache-2.0) · lz4 (BSD)</p>
+
+    <h3>Upscaler algorithms</h3>
+    <ul>
+      <li>Lanczos: Claude Duchon (from Cornelius Lanczos's work)</li>
+      <li>Mitchell-Netravali: Don Mitchell and Arun Netravali</li>
+      <li>Catmull-Rom: Edwin Catmull and Raphael Rom</li>
+      <li>Robidoux, RobidouxSharp, NoHalo and LoHalo: Nicolas Robidoux and others (ImageMagick, GEGL/GIMP)</li>
+      <li>EWA Jinc: Paul Heckbert (via ImageMagick)</li>
+      <li>Spline16/36/64: Helmut Dersch (Panorama Tools)</li>
+      <li>AMD FSR 1.0 (EASU/RCAS) and CAS: AMD (MIT)</li>
+      <li>NVIDIA Image Scaling: NVIDIA (MIT)</li>
+      <li>RAVU and KrigBilateral: mpv community shaders</li>
+      <li>xBRZ: Zenju</li>
+      <li>Bilateral filter: Tomasi and Manduchi · Guided filter: Kaiming He</li>
+    </ul>
+
+    <p class="warn"><em>3DRBX-MT is an unofficial tool and is not affiliated with or endorsed by Roblox Corporation.</em></p>
+  </div>
+
+</main>
+<footer>ROBLOX 3D DOWNLOADER · UNOFFICIAL · NOT AFFILIATED WITH ROBLOX CORPORATION</footer>
+</body>
+</html>

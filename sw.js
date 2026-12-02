@@ -5,13 +5,13 @@
 // - API routes: not intercepted at all
 // - Does NOT skipWaiting on install: the page asks for it after the user taps "Update"
 
-const VERSION = 'v10';
+const VERSION = 'v11';
 const STATIC_CACHE = '3drbxmt-static-' + VERSION;
 const CDN_CACHE = '3drbxmt-cdn-v1'; // CDN URLs are version-pinned, so this one can persist across releases
 
 const PAGES = [
   '/', '/index.html', '/uv-checker', '/uv-checker.html', '/beta.html', '/flipbook.html',
-  '/maintenance.html', '/privacy.html', '/terms.html'
+  '/maintenance.html', '/privacy.html', '/terms.html', '/about.html'
 ];
 const FILES = [
   '/manifest.json', '/favicon.png', '/icons/icon-192.png', '/icons/icon-512.png', '/upscale-worker.js'
