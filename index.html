@@ -74,6 +74,10 @@
 *{box-sizing:border-box;margin:0;padding:0}
 html{overflow-x:hidden;width:100%;}
 body{background:var(--bg);color:var(--white);font-family:var(--font-ui);min-height:100vh;overflow-x:hidden;width:100%;background-image:linear-gradient(rgba(80,232,244,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(80,232,244,.025) 1px,transparent 1px);background-size:56px 56px;}
+.about-btn-fixed{position:fixed;top:16px;right:16px;z-index:1000;display:flex;align-items:center;gap:6px;padding:8px 14px;background:rgba(80,232,244,.08);border:1px solid rgba(80,232,244,.25);color:var(--accent);font-family:var(--font-mono);font-size:10px;font-weight:500;text-decoration:none;border-radius:20px;transition:all .2s ease;cursor:pointer;white-space:nowrap;}
+.about-btn-fixed:hover{background:rgba(80,232,244,.15);border-color:rgba(80,232,244,.4);color:var(--white);box-shadow:0 0 16px rgba(80,232,244,.2);}
+.about-btn-fixed:active{transform:scale(.98);}
+.about-btn-fixed .about-icon{font-size:12px;}
 .topbar{position:sticky;top:0;z-index:500;display:flex;align-items:center;justify-content:space-between;padding:0 20px;height:48px;background:rgba(3,3,10,.9);border-bottom:1px solid var(--border);backdrop-filter:blur(12px);}
 .topbar-brand{display:flex;align-items:center;gap:10px;font-family:var(--font-px);font-size:9px;color:var(--accent);text-shadow:0 0 16px rgba(80,232,244,.5);letter-spacing:2px;}
 .topbar-brand .brand-dot{width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px var(--accent);animation:pulsedot 2s infinite;}
@@ -1442,6 +1446,12 @@ window.downloadModelOBJZip = async function(customStatusEl, customBtn){
 <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body>
+
+<!-- Fixed About button in top-right corner -->
+<a href="/about.html" class="about-btn-fixed" aria-label="About 3DRBX-MT">
+  <span class="about-icon">ℹ️</span>
+  <span data-t-id="TENTANG" data-t-en="ABOUT">ABOUT</span>
+</a>
 
 <!-- LOADING SCREEN -->
 <div class="loading-overlay fixed inset-0 z-[99999] flex items-center justify-center bg-[var(--bg)] transition-opacity duration-400" id="loading-overlay" role="status" aria-live="polite">
