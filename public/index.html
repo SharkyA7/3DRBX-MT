@@ -5924,6 +5924,7 @@ let workerQueue = [];
 let activeWorkers = 0;
 let activeTasks = new Map(); // worker -> { reject, resolve }
 let currentUpscaleController = null; // AbortController for current upscale operation
+let currentUpscalePromise = null; // Promise for the current upscale operation (to avoid race conditions)
 
 // Memory management: estimate bytes needed for a task (input + intermediate + output Float32Arrays)
 function estimateTaskMemory(srcW, srcH, dstW, dstH) {
@@ -5961,10 +5962,20 @@ function getMaxParallelWorkers(srcW, srcH, dstW, dstH) {
 
 function upscaleInWorker(srcCanvas, dstW, dstH, kernel, progressCb, useGPU = true, signal) {
   return new Promise(async (resolve, reject) => {
+    const srcW = srcCanvas.width;
+    const srcH = srcCanvas.height;
+
+    // Skip upscale if source and destination dimensions are identical (1x scale)
+    if (srcW === dstW && srcH === dstH) {
+      console.log('[Upscale] Source and destination dimensions match, skipping upscale');
+      resolve(srcCanvas);
+      return;
+    }
+
     // Try GPU upscaler first if available and enabled
     if (useGPU && gpuUpscaler && gpuUpscaler.backend !== 'cpu') {
       try {
-        console.log('[Upscale] Using GPU backend:', gpuUpscaler.backend, '| kernel:', kernel, '| src:', srcCanvas.width, 'x', srcCanvas.height, '→ dst:', dstW, 'x', dstH);
+        console.log('[Upscale] Using GPU backend:', gpuUpscaler.backend, '| kernel:', kernel, '| src:', srcW, 'x', srcH, '→ dst:', dstW, 'x', dstH);
         const resultCanvas = await gpuUpscaler.upscale(srcCanvas, dstW, dstH, kernel, progressCb, signal);
         resolve(resultCanvas);
         return;
@@ -5985,8 +5996,6 @@ function upscaleInWorker(srcCanvas, dstW, dstH, kernel, progressCb, useGPU = tru
     resamplerCancelToken.cancelled = false;
 
     const ctx = srcCanvas.getContext('2d');
-    const srcW = srcCanvas.width;
-    const srcH = srcCanvas.height;
     const srcData = ctx.getImageData(0, 0, srcW, srcH).data;
 
     // Convert to Float32Array for transfer
@@ -6047,7 +6056,9 @@ function runTaskOnWorker(worker, task) {
     const task = activeTasks.get(worker);
     if (task) {
       activeTasks.delete(worker);
-      task.reject(new Error('Worker error: ' + e.message));
+      // ErrorEvent may not have message populated in all browsers/contexts
+      const errMsg = e.message || e.error?.message || 'Unknown worker error';
+      task.reject(new Error('Worker error: ' + errMsg));
     }
     processQueue();
   };
@@ -6113,6 +6124,8 @@ function terminateWorkerPool() {
 
 function cancelTexUpscale(){
   cancelUpscale();
+  // Clear the global upscale promise
+  currentUpscalePromise = null;
   const applyBtn = document.getElementById('tex-upscale-apply');
   const cancelBtn = document.getElementById('tex-upscale-cancel');
   const st = document.getElementById('tex-status');
@@ -6360,18 +6373,178 @@ async function downloadAllMapsZip(){
   status.textContent = "✓ All maps downloaded!";
 }
 
+// ===== Security: Image validation (script/stego detection) =====
+async function validateImageSecurity(file) {
+  // Read file as ArrayBuffer for analysis
+  const arrayBuffer = await file.arrayBuffer();
+  const bytes = new Uint8Array(arrayBuffer);
+  const length = bytes.length;
+
+  // 1. Check file size limit (50MB)
+  const MAX_SIZE = 50 * 1024 * 1024;
+  if (length > MAX_SIZE) {
+    return { safe: false, reason: 'File too large (max 50MB)' };
+  }
+
+  // 2. Verify magic bytes match declared type
+  const mimeType = file.type || '';
+  const ext = file.name.split('.').pop()?.toLowerCase() || '';
+  let expectedMagic = null;
+  if (mimeType === 'image/png' || ext === 'png') expectedMagic = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
+  else if (mimeType === 'image/jpeg' || ext === 'jpg' || ext === 'jpeg') expectedMagic = [0xFF, 0xD8, 0xFF];
+  else if (mimeType === 'image/webp' || ext === 'webp') expectedMagic = [0x52, 0x49, 0x46, 0x46]; // RIFF
+  else if (mimeType === 'image/bmp' || ext === 'bmp') expectedMagic = [0x42, 0x4D];
+  else if (mimeType === 'image/gif' || ext === 'gif') expectedMagic = [0x47, 0x49, 0x46]; // GIF
+
+  if (expectedMagic && !expectedMagic.every((b, i) => bytes[i] === b)) {
+    return { safe: false, reason: 'File signature does not match declared type' };
+  }
+
+  // 3. Check for script/polyglot patterns in the first 8KB and last 8KB
+  // Common polyglot patterns: HTML/JS/PHP/Shell tags embedded in image
+  const scanLength = Math.min(8192, length);
+  const header = bytes.subarray(0, scanLength);
+  const footer = bytes.subarray(Math.max(0, length - scanLength));
+  const scanData = new Uint8Array(header.length + footer.length);
+  scanData.set(header);
+  scanData.set(footer, header.length);
+  const scanText = new TextDecoder('utf-8', { ignoreBOM: true }).decode(scanData);
+
+  // Dangerous patterns that indicate embedded scripts
+  const dangerousPatterns = [
+    // HTML/JS
+    /<script/i, /<iframe/i, /<object/i, /<embed/i, /<applet/i,
+    /javascript:/i, /vbscript:/i, /data:text\/html/i,
+    // PHP
+    /<\?php/i, /<\?=/i,
+    // Shell
+    /#!/i, /bash/i, /sh\s/i,
+    // Polyglot markers
+    /PK\s*\\x03\\x04/i, // ZIP embedded (could hide payload)
+    /GIF89a.*<script/i, // GIF + script
+    /\x89PNG.*<script/i, // PNG + script
+  ];
+
+  for (const pattern of dangerousPatterns) {
+    if (pattern.test(scanText)) {
+      return { safe: false, reason: 'Potential script/polyglot content detected in image' };
+    }
+  }
+
+  // 4. Check for appended data after image EOF markers (steganography indicator)
+  // PNG: IEND chunk + CRC (12 bytes) should be at end
+  if (mimeType === 'image/png' || ext === 'png') {
+    // Find IEND chunk (0x49 0x45 0x4E 0x44)
+    for (let i = 12; i < length - 8; i++) {
+      if (bytes[i] === 0x49 && bytes[i+1] === 0x45 && bytes[i+2] === 0x4E && bytes[i+3] === 0x44) {
+        // IEND found, check if there's data after it (4 bytes length + 4 bytes type + 0 data + 4 bytes CRC = 12 bytes)
+        const afterIEND = i + 12;
+        if (afterIEND < length) {
+          return { safe: false, reason: 'Extra data found after PNG IEND marker (possible steganography)' };
+        }
+        break;
+      }
+    }
+  }
+
+  // JPEG: Check for data after EOI marker (0xFF 0xD9)
+  if (mimeType === 'image/jpeg' || ext === 'jpg' || ext === 'jpeg') {
+    for (let i = 2; i < length - 1; i++) {
+      if (bytes[i] === 0xFF && bytes[i+1] === 0xD9) {
+        if (i + 2 < length) {
+          return { safe: false, reason: 'Extra data found after JPEG EOI marker (possible steganography)' };
+        }
+        break;
+      }
+    }
+  }
+
+  // GIF: Check for data after trailer (0x3B)
+  if (mimeType === 'image/gif' || ext === 'gif') {
+    for (let i = 0; i < length; i++) {
+      if (bytes[i] === 0x3B) { // GIF trailer
+        if (i + 1 < length) {
+          return { safe: false, reason: 'Extra data found after GIF trailer (possible steganography)' };
+        }
+        break;
+      }
+    }
+  }
+
+  // WebP: Check for data after RIFF chunk
+  if (mimeType === 'image/webp' || ext === 'webp') {
+    // WebP is RIFF container - check if file size matches RIFF declared size
+    if (length >= 12) {
+      const riffSize = bytes[4] | (bytes[5] << 8) | (bytes[6] << 16) | (bytes[7] << 24);
+      const expectedLength = riffSize + 8; // RIFF header (8) + data
+      if (length > expectedLength + 100) { // Allow small padding
+        return { safe: false, reason: 'Extra data found after WebP RIFF chunk (possible steganography)' };
+      }
+    }
+  }
+
+  // 5. Basic LSB steganography detection (statistical anomaly)
+  // Sample pixels and check LSB randomness - too uniform or too random can indicate hidden data
+  // Only check if image is large enough
+  if (length > 10000) {
+    // Sample every Nth byte from the middle of the file (likely pixel data)
+    const sampleSize = Math.min(5000, length / 10);
+    const start = Math.floor(length / 3);
+    let lsbSum = 0;
+    let sampleCount = 0;
+    for (let i = start; i < start + sampleSize && i < length; i += 7) { // stride to avoid structure
+      lsbSum += bytes[i] & 1;
+      sampleCount++;
+    }
+    if (sampleCount > 100) {
+      const lsbRatio = lsbSum / sampleCount;
+      // Normal images have LSB ratio close to 0.5 (random)
+      // Very close to 0 or 1 suggests LSB embedding
+      if (lsbRatio < 0.25 || lsbRatio > 0.75) {
+        return { safe: false, reason: 'Statistical anomaly in pixel data (possible LSB steganography)' };
+      }
+    }
+  }
+
+  // 6. Check for suspicious EXIF metadata (could contain scripts)
+  // Look for Exif IFD with suspicious tags
+  // This is a basic check - full EXIF parsing is complex
+  const exifMarker = [0x45, 0x78, 0x69, 0x66, 0x00, 0x00]; // "Exif\0\0"
+  for (let i = 0; i < length - 6; i++) {
+    if (bytes[i] === 0x45 && bytes[i+1] === 0x78 && bytes[i+2] === 0x69 && bytes[i+3] === 0x66 && bytes[i+4] === 0x00 && bytes[i+5] === 0x00) {
+      // Found Exif header - check nearby for suspicious strings
+      const exifText = new TextDecoder('utf-8', { ignoreBOM: true }).decode(bytes.subarray(i, Math.min(i + 1024, length)));
+      if (/<script|javascript:|<\?php|eval\(|base64_decode/i.test(exifText)) {
+        return { safe: false, reason: 'Suspicious content in EXIF metadata' };
+      }
+      break;
+    }
+  }
+
+  return { safe: true };
+}
+
 function loadTexture(event){
   const file = event.target.files[0];
   if(!file) return;
   texOriginalName = file.name.replace(/\.[^/.]+$/, "").replace(/[^a-zA-Z0-9_\-]/g, "_") || "texture";
-  setTexStatus('Loading texture...', 'loading');
+  setTexStatus('Validating image security...', 'loading');
 
   // Reset previous state when loading new texture
   resetTextureState();
 
-  const img = new Image();
-  const url = URL.createObjectURL(file);
-  img.onload = function(){
+  // Security validation
+  validateImageSecurity(file).then(result => {
+    if (!result.safe) {
+      setTexStatus('✕ ' + result.reason, 'error');
+      alert('Security check failed: ' + result.reason);
+      return;
+    }
+
+    setTexStatus('Loading texture...', 'loading');
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = function(){
     if(img.width >= 4096 || img.height >= 4096){
       pendingTexImg = img; pendingTexUrl = url;
       document.getElementById("texwarn-body").innerHTML =
@@ -6412,6 +6585,7 @@ function loadTexture(event){
     }
   };
   img.src = url;
+  }); // close validateImageSecurity().then()
 }
 
 function createWorkingCanvas(img, url){
@@ -6570,11 +6744,16 @@ async function upscaleSelectedMaps(targetMaps, dstW, dstH, filter, upscaleOpts =
   if(cancelBtn) cancelBtn.style.display = 'block';
 
   // Determine which canvases to upscale
-  const canvasIds = getTargetCanvasIds(targetMaps);
+  const allCanvasIds = getTargetCanvasIds(targetMaps);
+  // Filter out canvases that weren't generated (1x1 placeholders)
+  const canvasIds = allCanvasIds.filter(id => {
+    const canvas = document.getElementById(id);
+    return canvas && canvas.width > 1 && canvas.height > 1;
+  });
   if (canvasIds.length === 0) {
     if(applyBtn) applyBtn.style.display = 'block';
     if(cancelBtn) cancelBtn.style.display = 'none';
-    updateStatus("✓ Texture loaded: "+dstW+"x"+dstH+" (no maps to upscale)", false);
+    updateStatus("✓ Texture loaded: "+dstW+"x"+dstH+" (no valid maps to upscale)", false);
     return;
   }
 
@@ -8392,10 +8571,15 @@ function applyTexUpscale() {
   if (downloadSingleBtn) downloadSingleBtn.disabled = true;
 
   // Check if maps have been generated before upscaling
-  const canvasIds = getTargetCanvasIds(upscaleOpts.targetMaps || 'all');
+  const allCanvasIds = getTargetCanvasIds(upscaleOpts.targetMaps || 'all');
+  // Filter out canvases that weren't generated (1x1 placeholders)
+  const canvasIds = allCanvasIds.filter(id => {
+    const canvas = document.getElementById(id);
+    return canvas && canvas.width > 1 && canvas.height > 1;
+  });
   if (canvasIds.length === 0) {
-    setTexStatus('✕ No maps to upscale', 'error');
-    return Promise.reject(new Error('No maps to upscale'));
+    setTexStatus('✕ No valid maps to upscale', 'error');
+    return Promise.reject(new Error('No valid maps to upscale'));
   }
   const firstCanvas = document.getElementById(canvasIds[0]);
   if (firstCanvas && (firstCanvas.width !== window.texCanvas.width || firstCanvas.height !== window.texCanvas.height)) {
@@ -8430,7 +8614,7 @@ function applyTexUpscale() {
   }
 
   // Upscale selected maps - return the promise so callers can await it
-  return upscaleSelectedMaps(targetMaps, dstW, dstH, filter, {
+  const upscalePromise = upscaleSelectedMaps(targetMaps, dstW, dstH, filter, {
     chainFilter,
     filter2,
     useGPU,
@@ -8446,13 +8630,18 @@ function applyTexUpscale() {
     if (statusText) statusText.textContent = `✓ Upscaled ${targetMaps} to ${dstW}x${dstH}`;
     setTexStatus(`✓ Upscaled ${targetMaps} to ${dstW}x${dstH}`, 'success');
 
+    // Get valid (non-1x1) canvas IDs for badge/baseData updates
+    const validCanvasIds = getTargetCanvasIds(targetMaps).filter(id => {
+      const canvas = document.getElementById(id);
+      return canvas && canvas.width > 1 && canvas.height > 1;
+    });
+
     // Update map badges
-    const upscaledKeys = getTargetCanvasIds(targetMaps).map(id => id.replace('canvas-', ''));
+    const upscaledKeys = validCanvasIds.map(id => id.replace('canvas-', ''));
     updateTexMapBadges(upscaledKeys);
 
     // Update texBaseData for upscaled maps so subsequent adjustments use upscaled resolution
-    const canvasIds = getTargetCanvasIds(targetMaps);
-    canvasIds.forEach(canvasId => {
+    validCanvasIds.forEach(canvasId => {
       const canvas = document.getElementById(canvasId);
       if (canvas) {
         const key = canvasId.replace('canvas-', '');
@@ -8470,7 +8659,16 @@ function applyTexUpscale() {
     if (statusText) statusText.textContent = '✕ Error: ' + err.message;
     setTexStatus('✕ Error: ' + err.message, 'error');
     throw err;
+  }).finally(() => {
+    // Clear the global upscale promise when done
+    if (currentUpscalePromise === upscalePromise) {
+      currentUpscalePromise = null;
+    }
   });
+
+  // Track the current upscale promise globally to prevent race conditions
+  currentUpscalePromise = upscalePromise;
+  return upscalePromise;
 }
 
 // Ensure upscale is applied before downloading - checks if canvases match expected upscale size
@@ -8479,7 +8677,12 @@ async function ensureUpscaled(targetMaps) {
   const upscaleOpts = window.texUpscale ? window.texUpscale.getOpts() : null;
   if (!upscaleOpts || upscaleOpts.mode === 'off') return;
 
-  const canvasIds = getTargetCanvasIds(targetMaps);
+  const allCanvasIds = getTargetCanvasIds(targetMaps);
+  // Filter out canvases that weren't generated (1x1 placeholders)
+  const canvasIds = allCanvasIds.filter(id => {
+    const canvas = document.getElementById(id);
+    return canvas && canvas.width > 1 && canvas.height > 1;
+  });
   if (canvasIds.length === 0) return;
 
   // Calculate expected destination dimensions
@@ -8493,6 +8696,16 @@ async function ensureUpscaled(targetMaps) {
     const scale = Math.min(MAX_LONG / dstW, MAX_LONG / dstH);
     dstW = Math.round(dstW * scale);
     dstH = Math.round(dstH * scale);
+  }
+
+  // If an upscale is already in progress, wait for it to complete first
+  if (currentUpscalePromise) {
+    try {
+      await currentUpscalePromise;
+    } catch (e) {
+      // Ignore errors from the previous upscale, we'll retry below if needed
+      console.warn('[EnsureUpscaled] Previous upscale failed:', e.message);
+    }
   }
 
   // Check if first canvas already matches expected size (already upscaled)
