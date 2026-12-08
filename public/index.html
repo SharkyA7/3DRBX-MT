@@ -3684,7 +3684,7 @@ async function downloadPackedAvatars(){
     st('av-pk-status',`⏳ (${i+1}/${packedAvatars.length}) Mengunduh ${avatar.username}…`,'loading');
 
     try{
-      const params = new URLSearchParams({ user: avatar.user, format: 'obj' });
+      const params = new URLSearchParams({ user: avatar.user, format: 'gltf' });
       const res = await fetch(`${BASE}/api/v2/avatar?${params.toString()}`);
       if(!res.ok){
         const t = await res.text();
