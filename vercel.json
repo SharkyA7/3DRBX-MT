@@ -48,6 +48,10 @@
     {
       "src": "sw.js",
       "use": "@vercel/static"
+    },
+    {
+      "src": "patch-history.html",
+      "use": "@vercel/static"
     }
   ],
   "routes": [
