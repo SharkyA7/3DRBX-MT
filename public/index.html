@@ -623,6 +623,29 @@ footer{text-align:center;padding:20px;font-family:var(--font-ui);font-size:11px;
 .tag-fix{background:rgba(0,100,200,.15);color:#66aaff;border:1px solid rgba(0,100,200,.3)}
 .tag-feat{background:rgba(0,150,80,.15);color:#66ffaa;border:1px solid rgba(0,150,80,.3)}
 
+/* New Patch Notes Dropdown Styles */
+.patch-latest-wrapper{display:flex;flex-direction:column;gap:16px}
+.patch-latest-dropdown{border:1px solid var(--border);border-radius:10px;background:var(--s1);overflow:hidden}
+.patch-latest-summary{display:flex;align-items:center;justify-content:space-between;padding:16px;cursor:pointer;list-style:none}
+.patch-latest-summary::-webkit-details-marker{display:none}
+.patch-latest-label{font-family:var(--font-px);font-size:9px;color:var(--accent);letter-spacing:1px}
+.patch-latest-version{display:flex;align-items:center;gap:10px}
+.patch-latest-version .tl-version{font-family:var(--font-px);font-size:9px;color:var(--white)}
+.patch-latest-version .tl-badge-new{font-size:7px}
+.patch-latest-version .tl-date{font-size:9px;color:var(--muted)}
+.patch-latest-chevron{font-size:10px;color:var(--muted);transition:transform .2s}
+.patch-latest-dropdown[open] .patch-latest-chevron{transform:rotate(180deg)}
+.patch-latest-content{padding:0 16px 16px;border-top:1px solid var(--border)}
+.patch-latest-content .tl-card{border-radius:8px}
+.patch-history-btn{display:inline-flex;align-items:center;gap:8px;padding:14px 24px;background:rgba(80,232,244,.1);border:1px solid var(--accent);border-radius:8px;color:var(--accent);font-family:var(--font-ui);font-size:12px;font-weight:600;text-decoration:none;transition:all .2s;max-width:fit-content}
+.patch-history-btn:hover{background:var(--accent);color:#000;text-decoration:none}
+.patch-history-icon{font-size:14px}
+.patch-history-arrow{font-size:12px;transition:transform .2s}
+.patch-history-btn:hover .patch-history-arrow{transform:translateX(4px)}
+@media (max-width:600px){
+  .patch-latest-summary{flex-wrap:wrap;gap:8px}
+  .patch-latest-version{order:3;width:100%;justify-content:space-between}
+}
 
 .nudge-overlay{position:fixed;inset:0;background:rgba(3,3,10,.85);backdrop-filter:blur(8px);
   display:flex;align-items:center;justify-content:center;z-index:99998;padding:16px;}
@@ -1498,6 +1521,9 @@ window.downloadModelOBJZip = async function(customStatusEl, customBtn){
         <span class="loading-stage-label font-[var(--font-ui)] text-xs font-semibold text-[var(--muted)] text-center uppercase tracking-wider transition-all duration-300 relative z-10" data-t-id="Viewer" data-t-en="Viewer">Viewer</span>
       </div>
     </div>
+
+    <!-- Skip Button -->
+    <button class="skip-loading-btn mt-4 w-full py-2 bg-transparent border border-[var(--border)] text-[var(--muted)] rounded-lg text-xs font-[var(--font-ui)] uppercase tracking-wider hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors" onclick="skipLoading()" data-t-id="LEWATI" data-t-en="SKIP">SKIP</button>
   </div>
 </div>
 
@@ -3089,209 +3115,43 @@ window.downloadModelOBJZip = async function(customStatusEl, customBtn){
 
 <section class="patch-section">
   <div class="patch-header"><span data-t-id="PATCH NOTES" data-t-en="PATCH NOTES">PATCH NOTES</span></div>
-  <div class="timeline">
 
-    <div class="tl-item latest">
-      <div class="tl-dot"></div>
-      <div class="tl-version">v3.3 <span class="tl-badge-new">LATEST</span></div>
-      <div class="tl-date"><span data-t-id="29 November 2026" data-t-en="November 29, 2026">29 November 2026</span></div>
-      <div class="tl-card">
-        <ul class="tl-changes">
-          <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="Upscale GPU transparent output — framebuffer status 0 (GL error) now falls back to CPU instead of producing transparent images" data-t-en="Upscale GPU transparent output — framebuffer status 0 (GL error) now falls back to CPU instead of producing transparent images">Upscale GPU transparent output — framebuffer status 0 (GL error) now falls back to CPU instead of producing transparent images</span></li>
-          <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="Upscaling before map generation blocked — Apply Upscale & Download now show 'Please generate maps first' instead of upscaling 1×1 transparent placeholders" data-t-en="Upscaling before map generation blocked — Apply Upscale & Download now show 'Please generate maps first' instead of upscaling 1×1 transparent placeholders">Upscaling before map generation blocked — Apply Upscale & Download now show 'Please generate maps first' instead of upscaling 1×1 transparent placeholders</span></li>
-          <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="Cancel button race condition fixed — progress callbacks no longer overwrite 'Upscale cancelled' status" data-t-en="Cancel button race condition fixed — progress callbacks no longer overwrite 'Upscale cancelled' status">Cancel button race condition fixed — progress callbacks no longer overwrite 'Upscale cancelled' status</span></li>
-          <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="Blackman-Harris window function centering bug fixed in JS, GLSL & WGSL shaders" data-t-en="Blackman-Harris window function centering bug fixed in JS, GLSL & WGSL shaders">Blackman-Harris window function centering bug fixed in JS, GLSL & WGSL shaders</span></li>
-          <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="Chain filter black stripes fixed — true two-pass separable convolution (horizontal + vertical)" data-t-en="Chain filter black stripes fixed — true two-pass separable convolution (horizontal + vertical)">Chain filter black stripes fixed — true two-pass separable convolution (horizontal + vertical)</span></li>
-          <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="Cumulative upscaling (zooming) fixed — texOriginalMaps storage reads from original on each Apply" data-t-en="Cumulative upscaling (zooming) fixed — texOriginalMaps storage reads from original on each Apply">Cumulative upscaling (zooming) fixed — texOriginalMaps storage reads from original on each Apply</span></li>
-          <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="Stale maps on new texture fixed — resetTextureState() clears canvases to 1×1" data-t-en="Stale maps on new texture fixed — resetTextureState() clears canvases to 1×1">Stale maps on new texture fixed — resetTextureState() clears canvases to 1×1</span></li>
-          <li><span class="tl-tag tag-new">NEW</span><span data-t-id="Auto-generate on import — Auto-upscale on Import checkbox triggers full pipeline (generate → upscale → preview)" data-t-en="Auto-generate on import — Auto-upscale on Import checkbox triggers full pipeline (generate → upscale → preview)">Auto-generate on import — Auto-upscale on Import checkbox triggers full pipeline (generate → upscale → preview)</span></li>
-          <li><span class="tl-tag tag-new">NEW</span><span data-t-id="Preserve selected map preview — grid remembers active map across imports/regenerations" data-t-en="Preserve selected map preview — grid remembers active map across imports/regenerations">Preserve selected map preview — grid remembers active map across imports/regenerations</span></li>
-        </ul>
+  <!-- Latest Version Dropdown -->
+  <div class="patch-latest-wrapper">
+    <details class="patch-latest-dropdown" open>
+      <summary class="patch-latest-summary">
+        <span class="patch-latest-label" data-t-id="Latest Version" data-t-en="Latest Version">Latest Version</span>
+        <div class="patch-latest-version">
+          <span class="tl-version">v3.3 <span class="tl-badge-new">LATEST</span></span>
+          <span class="tl-date"><span data-t-id="29 November 2026" data-t-en="November 29, 2026">29 November 2026</span></span>
+        </div>
+        <span class="patch-latest-chevron" aria-hidden="true">▼</span>
+      </summary>
+      <div class="patch-latest-content">
+        <div class="tl-card">
+          <ul class="tl-changes">
+            <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="Upscale GPU transparent output — framebuffer status 0 (GL error) now falls back to CPU instead of producing transparent images" data-t-en="Upscale GPU transparent output — framebuffer status 0 (GL error) now falls back to CPU instead of producing transparent images">Upscale GPU transparent output — framebuffer status 0 (GL error) now falls back to CPU instead of producing transparent images</span></li>
+            <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="Upscaling before map generation blocked — Apply Upscale & Download now show 'Please generate maps first' instead of upscaling 1×1 transparent placeholders" data-t-en="Upscaling before map generation blocked — Apply Upscale & Download now show 'Please generate maps first' instead of upscaling 1×1 transparent placeholders">Upscaling before map generation blocked — Apply Upscale & Download now show 'Please generate maps first' instead of upscaling 1×1 transparent placeholders</span></li>
+            <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="Cancel button race condition fixed — progress callbacks no longer overwrite 'Upscale cancelled' status" data-t-en="Cancel button race condition fixed — progress callbacks no longer overwrite 'Upscale cancelled' status">Cancel button race condition fixed — progress callbacks no longer overwrite 'Upscale cancelled' status</span></li>
+            <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="Blackman-Harris window function centering bug fixed in JS, GLSL & WGSL shaders" data-t-en="Blackman-Harris window function centering bug fixed in JS, GLSL & WGSL shaders">Blackman-Harris window function centering bug fixed in JS, GLSL & WGSL shaders</span></li>
+            <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="Chain filter black stripes fixed — true two-pass separable convolution (horizontal + vertical)" data-t-en="Chain filter black stripes fixed — true two-pass separable convolution (horizontal + vertical)">Chain filter black stripes fixed — true two-pass separable convolution (horizontal + vertical)</span></li>
+            <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="Cumulative upscaling (zooming) fixed — texOriginalMaps storage reads from original on each Apply" data-t-en="Cumulative upscaling (zooming) fixed — texOriginalMaps storage reads from original on each Apply">Cumulative upscaling (zooming) fixed — texOriginalMaps storage reads from original on each Apply</span></li>
+            <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="Stale maps on new texture fixed — resetTextureState() clears canvases to 1×1" data-t-en="Stale maps on new texture fixed — resetTextureState() clears canvases to 1×1">Stale maps on new texture fixed — resetTextureState() clears canvases to 1×1</span></li>
+            <li><span class="tl-tag tag-new">NEW</span><span data-t-id="Auto-generate on import — Auto-upscale on Import checkbox triggers full pipeline (generate → upscale → preview)" data-t-en="Auto-generate on import — Auto-upscale on Import checkbox triggers full pipeline (generate → upscale → preview)">Auto-generate on import — Auto-upscale on Import checkbox triggers full pipeline (generate → upscale → preview)</span></li>
+            <li><span class="tl-tag tag-new">NEW</span><span data-t-id="Preserve selected map preview — grid remembers active map across imports/regenerations" data-t-en="Preserve selected map preview — grid remembers active map across imports/regenerations">Preserve selected map preview — grid remembers active map across imports/regenerations</span></li>
+            <li><span class="tl-tag tag-new">NEW</span><span data-t-id="PATCH NOTES redesign — collapsible dropdown for latest version (v3.3) with 'Show Past Updates' button linking to dedicated /patch-history.html page with full changelog" data-t-en="PATCH NOTES redesign — collapsible dropdown for latest version (v3.3) with 'Show Past Updates' button linking to dedicated /patch-history.html page with full changelog">PATCH NOTES redesign — collapsible dropdown for latest version (v3.3) with 'Show Past Updates' button linking to dedicated /patch-history.html page with full changelog</span></li>
+            <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="Language toggle consistency — unified setGlobalLang system across all pages (index.html, patch-history.html) with shared rbx3d_lang localStorage and two-button ID/EN toggle" data-t-en="Language toggle consistency — unified setGlobalLang system across all pages (index.html, patch-history.html) with shared rbx3d_lang localStorage and two-button ID/EN toggle">Language toggle consistency — unified setGlobalLang system across all pages (index.html, patch-history.html) with shared rbx3d_lang localStorage and two-button ID/EN toggle</span></li>
+          </ul>
+        </div>
       </div>
-    </div>
+    </details>
 
-    <div class="tl-item">
-      <div class="tl-dot"></div>
-      <div class="tl-version">v3.2</div>
-      <div class="tl-date"><span data-t-id="22 September 2026" data-t-en="September 22, 2026">22 September 2026</span></div>
-      <div class="tl-card">
-        <ul class="tl-changes">
-          <li><span class="tl-tag tag-feat">IMPROVE</span><span data-t-id="Tagline diubah jadi 'THE NEXT GEN 3D Roblox Model Migration Tools' — nama 3DRBXMT tetap sama, cuma penjelasannya sekarang lebih akurat karena tool ini juga support Blender &amp; Unreal Engine, bukan cuma mobile" data-t-en="Tagline changed to 'THE NEXT GEN 3D Roblox Model Migration Tools' — the 3DRBXMT name stays the same, just a more accurate description since the tool also supports Blender &amp; Unreal Engine, not just mobile">Tagline diubah jadi 'THE NEXT GEN 3D Roblox Model Migration Tools' — nama 3DRBXMT tetap sama, cuma penjelasannya sekarang lebih akurat karena tool ini juga support Blender &amp; Unreal Engine, bukan cuma mobile</span></li>
-          <li><span class="tl-tag tag-new">NEW</span><span data-t-id="Dukungan download FBX untuk katalog (hanya single catalog, packed catalog belum tersedia untuk opsi FBX)" data-t-en="FBX download support for catalog (single catalog only, packed catalog not available for FBX option)">Dukungan download FBX untuk katalog (hanya single catalog, packed catalog belum tersedia untuk opsi FBX)</span></li>
-        </ul>
-      </div>
-    </div>
-
-    <div class="tl-item">
-      <div class="tl-dot"></div>
-      <div class="tl-version">v3.1</div>
-      <div class="tl-date"><span data-t-id="21 September 2026" data-t-en="September 21, 2026">21 September 2026</span></div>
-      <div class="tl-card">
-        <ul class="tl-changes">
-          <li><span class="tl-tag tag-new">NEW</span><span data-t-id="Fitur UV Checker — upload OBJ/ZIP untuk inspeksi UV: mode checker/real texture/wireframe di preview 3D, ditambah export layout UV 2D (flatten UV ke gambar PNG) yang bisa didownload" data-t-en="UV Checker feature — upload an OBJ/ZIP to inspect UVs: checker/real-texture/wireframe modes in the 3D preview, plus a flattened 2D UV layout export you can download as PNG">Fitur UV Checker — upload OBJ/ZIP untuk inspeksi UV: mode checker/real texture/wireframe di preview 3D, ditambah export layout UV 2D (flatten UV ke gambar PNG) yang bisa didownload</span></li>
-          <li><span class="tl-tag tag-new">NEW</span><span data-t-id="Download Shirt Template katalog dalam versi RAW Textured" data-t-en="Download catalog Shirt Templates in RAW Textured form">Download Shirt Template katalog dalam versi RAW Textured</span></li>
-          <li><span class="tl-tag tag-new">NEW</span><span data-t-id="Download avatar user beserta accessories yang sedang dipakai (worn accessories)" data-t-en="Download a user's avatar including the accessories currently worn">Download avatar user beserta accessories yang sedang dipakai (worn accessories)</span></li>
-          <li><span class="tl-tag tag-new">NEW</span><span data-t-id="Upload file TXT berisi daftar ID untuk download banyak accessories Roblox sekaligus" data-t-en="Upload a TXT file with a list of IDs to batch-download multiple Roblox accessories at once">Upload file TXT berisi daftar ID untuk download banyak accessories Roblox sekaligus</span></li>
-          <li><span class="tl-tag tag-feat">IMPROVE</span><span data-t-id="Peningkatan performa CDN untuk fetch & download yang lebih cepat" data-t-en="CDN performance improvements for faster fetch & download">Peningkatan performa CDN untuk fetch & download yang lebih cepat</span></li>
-          <li><span class="tl-tag tag-new">NEW</span><span data-t-id="Tombol dukungan PayPal ditambahkan di footer untuk membantu biaya hosting/CDN" data-t-en="PayPal support button added to the footer to help cover hosting/CDN costs">Tombol dukungan PayPal ditambahkan di footer untuk membantu biaya hosting/CDN</span></li>
-          <li><span class="tl-tag tag-new">NEW</span><span data-t-id="Section 'Is This Safe?' ditambahkan untuk jelasin kalau tool ini bukan phishing, gak minta password, dan gak berafiliasi dengan Roblox Corporation" data-t-en="Added an 'Is This Safe?' section clarifying this is not phishing, never asks for your password, and isn't affiliated with Roblox Corporation">Section 'Is This Safe?' ditambahkan untuk jelasin kalau tool ini bukan phishing, gak minta password, dan gak berafiliasi dengan Roblox Corporation</span></li>
-        </ul>
-      </div>
-    </div>
-
-    <div class="tl-item">
-      <div class="tl-dot"></div>
-      <div class="tl-version">v3.0</div>
-      <div class="tl-date"><span data-t-id="19 Agustus 2026" data-t-en="August 19, 2026">19 Agustus 2026</span></div>
-      <div class="tl-card">
-        <ul class="tl-changes">
-          <li><span class="tl-tag tag-new">NEW</span><span data-t-id="Fitur Packed Catalog — tambahkan banyak item katalog ke preview, lalu download semuanya sekaligus jadi satu ZIP (OBJ+MTL+Texture, per folder)" data-t-en="Packed Catalog feature — add multiple catalog items to a preview, then download them all at once as one ZIP (OBJ+MTL+Texture, per folder)">Fitur Packed Catalog — tambahkan banyak item katalog ke preview, lalu download semuanya sekaligus jadi satu ZIP (OBJ+MTL+Texture, per folder)</span></li>
-          <li><span class="tl-tag tag-new">NEW</span><span data-t-id="Dukungan Bundle — ID Bundle (roblox.com/bundles/ID) sekarang otomatis terdeteksi & bisa diunduh, baik satuan maupun lewat Packed Catalog" data-t-en="Bundle support — Bundle IDs (roblox.com/bundles/ID) are now auto-detected and downloadable, both single-item and via Packed Catalog">Dukungan Bundle — ID Bundle (roblox.com/bundles/ID) sekarang otomatis terdeteksi & bisa diunduh, baik satuan maupun lewat Packed Catalog</span></li>
-          <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="Nama file/folder hasil download sekarang memakai nama asli item, bukan lagi angka ID (sebelumnya nama sering gagal diambil karena diblokir Cloudflare)" data-t-en="Downloaded file/folder names now use the item's real name instead of just the ID (name lookup was previously being silently blocked by Cloudflare)">Nama file/folder hasil download sekarang memakai nama asli item, bukan lagi angka ID (sebelumnya nama sering gagal diambil karena diblokir Cloudflare)</span></li>
-          <li><span class="tl-tag tag-feat">IMPROVE</span><span data-t-id="Packed Catalog & download Bundle sekarang diambil paralel, memangkas waktu tunggu untuk batch besar" data-t-en="Packed Catalog & Bundle downloads now fetch in parallel, cutting wait time significantly for large batches">Packed Catalog & download Bundle sekarang diambil paralel, memangkas waktu tunggu untuk batch besar</span></li>
-          <li><span class="tl-tag tag-feat">IMPROVE</span><span data-t-id="Caching untuk info katalog/bundle — fetch berulang untuk item populer jadi lebih cepat" data-t-en="Caching for catalog/bundle info — repeated fetches for popular items are now faster">Caching untuk info katalog/bundle — fetch berulang untuk item populer jadi lebih cepat</span></li>
-          <li><span class="tl-tag tag-feat">IMPROVE</span><span data-t-id="Rate limiting dasar ditambahkan untuk melindungi server dari penyalahgunaan berlebihan" data-t-en="Basic rate limiting added to protect the server from excessive abuse">Rate limiting dasar ditambahkan untuk melindungi server dari penyalahgunaan berlebihan</span></li>
-        </ul>
-      </div>
-    </div>
-
-    <div class="tl-item">
-      <div class="tl-dot"></div>
-      <div class="tl-version">v2.8</div>
-      <div class="tl-date"><span data-t-id="1 Agustus 2026" data-t-en="August 1, 2026">1 Agustus 2026</span></div>
-      <div class="tl-card">
-        <ul class="tl-changes">
-          <li><span class="tl-tag tag-feat">IMPROVE</span><span data-t-id="Fitur Convert Prisma dipindah ke halaman /BETA khusus fitur eksperimental/unstable" data-t-en="Convert Prisma feature moved to the /BETA page for experimental/unstable features">Fitur Convert Prisma dipindah ke halaman /BETA khusus fitur eksperimental/unstable</span></li>
-        </ul>
-      </div>
-    </div>
-
-    <div class="tl-item">
-      <div class="tl-dot"></div>
-      <div class="tl-version">v2.7</div>
-      <div class="tl-date"><span data-t-id="13 Juli 2026" data-t-en="July 13, 2026">13 Juli 2026</span></div>
-      <div class="tl-card">
-        <ul class="tl-changes">
-          <li><span class="tl-tag tag-new">NEW</span><span data-t-id="Fitur Studio Materials \u2014 koleksi texture PBR resmi Roblox Studio" data-t-en="Studio Materials feature \u2014 official Roblox Studio PBR texture collection">Fitur Studio Materials — koleksi texture PBR resmi Roblox Studio</span></li>
-          <li><span class="tl-tag tag-feat">IMPROVE</span><span data-t-id="Peningkatan stabilitas dan penanganan error di beberapa bagian situs" data-t-en="Improved stability and error handling across several parts of the site">Peningkatan stabilitas dan penanganan error di beberapa bagian situs</span></li>
-        </ul>
-      </div>
-    </div>
-
-    <div class="tl-item">
-      <div class="tl-dot"></div>
-      <div class="tl-version">v2.6</div>
-      <div class="tl-date"><span data-t-id="13 Juli 2026" data-t-en="July 13, 2026">13 Juli 2026</span></div>
-      <div class="tl-card">
-        <ul class="tl-changes">
-          <li><span class="tl-tag tag-new">NEW</span><span data-t-id="Fitur 3D Material Preview — upload texture map, lihat hasil di objek Sphere/Cube sebelum dipakai di software 3D" data-t-en="3D Material Preview feature — upload texture maps, preview on a Sphere/Cube before using in 3D software">Fitur 3D Material Preview — upload texture map, lihat hasil di objek Sphere/Cube sebelum dipakai di software 3D</span></li>
-          <li><span class="tl-tag tag-feat">IMPROVE</span><span data-t-id="3D Viewer mendukung 8 slot texture map (Albedo, Normal, Roughness, AO, Emissive, Specular, Bump, Metallic)" data-t-en="3D Viewer supports 8 texture map slots (Albedo, Normal, Roughness, AO, Emissive, Specular, Bump, Metallic)">3D Viewer mendukung 8 slot texture map (Albedo, Normal, Roughness, AO, Emissive, Specular, Bump, Metallic)</span></li>
-          <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="Download 1 Map sekarang validasi upload texture terlebih dahulu" data-t-en="Download 1 Map now validates texture upload first">Download 1 Map sekarang validasi upload texture terlebih dahulu</span></li>
-          <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="Error handling WebGL context untuk mencegah halaman blank saat device tidak mendukung" data-t-en="WebGL context error handling to prevent blank page on unsupported devices">Error handling WebGL context untuk mencegah halaman blank saat device tidak mendukung</span></li>
-          <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="Dropdown \"Lainnya\" sekarang tetap nempel di posisi tombol saat scroll" data-t-en="\"More\" dropdown now stays anchored to the button while scrolling">Dropdown "Lainnya" sekarang tetap nempel di posisi tombol saat scroll</span></li>
-        </ul>
-      </div>
-    </div>
-
-    <div class="tl-item">
-      <div class="tl-dot"></div>
-      <div class="tl-version">v2.5</div>
-      <div class="tl-date"><span data-t-id="12 Juli 2026" data-t-en="July 12, 2026">12 Juli 2026</span></div>
-      <div class="tl-card">
-        <ul class="tl-changes">
-          <li><span class="tl-tag tag-new">NEW</span><span data-t-id="Fitur RGBA Packed Export untuk workflow Unity/Unreal/game engine (ORM texture)" data-t-en="RGBA Packed Export feature for Unity/Unreal/game engine workflow (ORM texture)">Fitur RGBA Packed Export untuk workflow Unity/Unreal/game engine (ORM texture)</span></li>
-          <li><span class="tl-tag tag-new">NEW</span><span data-t-id="Opsi Download 1 Map — pilih satu texture map spesifik tanpa perlu ZIP semua" data-t-en="Download 1 Map option — select one specific texture map without needing full ZIP">Opsi Download 1 Map — pilih satu texture map spesifik tanpa perlu ZIP semua</span></li>
-          <li><span class="tl-tag tag-new">NEW</span><span data-t-id="Kontak Report Bug via Email & Discord di footer" data-t-en="Report Bug contact via Email & Discord in footer">Kontak Report Bug via Email & Discord di footer</span></li>
-          <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="Dropdown \"Lainnya\" sekarang sejajar dengan tombol, tidak lagi terpisah jauh di layar lebar" data-t-en="\"More\" dropdown now aligns with the button, no longer offset on wide screens">Dropdown "Lainnya" sekarang sejajar dengan tombol, tidak lagi terpisah jauh di layar lebar</span></li>
-          <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="Tab bar center-aligned di layar desktop/tablet" data-t-en="Tab bar center-aligned on desktop/tablet screens">Tab bar center-aligned di layar desktop/tablet</span></li>
-          <li><span class="tl-tag tag-feat">IMPROVE</span><span data-t-id="Layout card Texture Generator dirapikan — dipisah sesuai fungsi" data-t-en="Texture Generator card layout reorganized — separated by function">Layout card Texture Generator dirapikan — dipisah sesuai fungsi</span></li>
-        </ul>
-      </div>
-    </div>
-
-    <div class="tl-item">
-      <div class="tl-dot"></div>
-      <div class="tl-version">v2.4</div>
-      <div class="tl-date"><span data-t-id="12 Juli 2026" data-t-en="July 12, 2026">12 Juli 2026</span></div>
-      <div class="tl-card">
-        <ul class="tl-changes">
-          <li><span class="tl-tag tag-new">NEW</span><span data-t-id="Toggle bahasa ID/EN global di seluruh halaman" data-t-en="Global ID/EN language toggle across the entire site">Toggle bahasa ID/EN global di seluruh halaman</span></li>
-          <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="Emissive map sekarang mempertahankan warna asli, bukan grayscale" data-t-en="Emissive map now preserves original color instead of grayscale">Emissive map sekarang mempertahankan warna asli, bukan grayscale</span></li>
-          <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="Nama file hasil download diberi prefix agar tidak saling menimpa" data-t-en="Downloaded filenames prefixed to prevent overwrite conflicts">Nama file hasil download diberi prefix agar tidak saling menimpa</span></li>
-          <li><span class="tl-tag tag-feat">IMPROVE</span><span data-t-id="Preview hasil Bake Prisma 3D dipisah dari proses download" data-t-en="Bake Prisma 3D preview separated from the download process">Preview hasil Bake Prisma 3D dipisah dari proses download</span></li>
-          <li><span class="tl-tag tag-new">NEW</span><span data-t-id="Peringatan otomatis untuk upload texture beresolusi 4K ke atas" data-t-en="Automatic warning for 4K+ resolution texture uploads">Peringatan otomatis untuk upload texture beresolusi 4K ke atas</span></li>
-          <li><span class="tl-tag tag-new">NEW</span><span data-t-id="Indikator loading saat proses generate & bake texture berjalan" data-t-en="Loading indicator during texture generation & baking">Indikator loading saat proses generate & bake texture berjalan</span></li>
-        </ul>
-      </div>
-    </div>
-
-    <div class="tl-item">
-      <div class="tl-dot"></div>
-      <div class="tl-version">v2.3</div>
-      <div class="tl-date"><span data-t-id="10 Juli 2026" data-t-en="July 10, 2026">10 Juli 2026</span></div>
-      <div class="tl-card">
-        <ul class="tl-changes">
-          <li><span class="tl-tag tag-new">NEW</span><span data-t-id="Nudge popup rekomendasi login Roblox setelah 5x fetch/download" data-t-en="Nudge popup recommending Roblox login after 5x fetch/download">Nudge popup rekomendasi login Roblox setelah 5x fetch/download</span></li>
-          <li><span class="tl-tag tag-new">NEW</span><span data-t-id="Progress bar limit di setiap panel (Avatar, Katalog, Audio, 3D Model)" data-t-en="Limit progress bar in every panel (Avatar, Catalog, Audio, 3D Model)">Progress bar limit di setiap panel (Avatar, Katalog, Audio, 3D Model)</span></li>
-          <li><span class="tl-tag tag-feat">IMPROVE</span><span data-t-id="Patch Notes section ditambahkan ke halaman utama" data-t-en="Patch Notes section added to the main page">Patch Notes section ditambahkan ke halaman utama</span></li>
-        </ul>
-      </div>
-    </div>
-
-    <div class="tl-item">
-      <div class="tl-dot"></div>
-      <div class="tl-version">v2.2</div>
-      <div class="tl-date"><span data-t-id="10 Juli 2026" data-t-en="July 10, 2026">10 Juli 2026</span></div>
-      <div class="tl-card">
-        <ul class="tl-changes">
-          <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="Union/CSG parts sekarang di-render dengan benar di GLB (sebelumnya hilang dari model akhir)" data-t-en="Union/CSG parts now render correctly in GLB (previously missing from the final model)">Union/CSG parts sekarang di-render dengan benar di GLB (sebelumnya hilang dari model akhir)</span></li>
-          <li><span class="tl-tag tag-feat">IMPROVE</span><span data-t-id="Texture mapping untuk MeshPart & Union diperbaiki" data-t-en="Texture mapping for MeshPart & Union fixed">Texture mapping untuk MeshPart & Union diperbaiki</span></li>
-          <li><span class="tl-tag tag-new">NEW</span><span data-t-id="Favicon custom 3DRBXMT" data-t-en="Custom 3DRBXMT favicon">Favicon custom 3DRBXMT</span></li>
-        </ul>
-      </div>
-    </div>
-
-    <div class="tl-item">
-      <div class="tl-dot"></div>
-      <div class="tl-version">v2.1</div>
-      <div class="tl-date"><span data-t-id="26 Juni 2026" data-t-en="June 26, 2026">26 Juni 2026</span></div>
-      <div class="tl-card">
-        <ul class="tl-changes">
-          <li><span class="tl-tag tag-new">NEW</span><span data-t-id="Full UI redesign — tema cyan/blue premium menggantikan tema merah cyberpunk" data-t-en="Full UI redesign — premium cyan/blue theme replacing the red cyberpunk theme">Full UI redesign — tema cyan/blue premium menggantikan tema merah cyberpunk</span></li>
-          <li><span class="tl-tag tag-new">NEW</span><span data-t-id="Animasi Motion.js — popup entry spring, stagger cards, button hover" data-t-en="Motion.js animations — popup entry spring, stagger cards, button hover">Animasi Motion.js — popup entry spring, stagger cards, button hover</span></li>
-          <li><span class="tl-tag tag-fix">FIX</span><span data-t-id='Dropdown "More" tidak muncul karena overflow clipping' data-t-en='"More" dropdown not appearing due to overflow clipping'>Dropdown "More" tidak muncul karena overflow clipping</span></li>
-          <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="Tab switch active indicator tidak berpindah" data-t-en="Tab switch active indicator not moving">Tab switch active indicator tidak berpindah</span></li>
-        </ul>
-      </div>
-    </div>
-
-    <div class="tl-item">
-      <div class="tl-dot"></div>
-      <div class="tl-version">v2.0</div>
-      <div class="tl-date"><span data-t-id="25 Juni 2026" data-t-en="June 25, 2026">25 Juni 2026</span></div>
-      <div class="tl-card">
-        <ul class="tl-changes">
-          <li><span class="tl-tag tag-new">NEW</span><span data-t-id="Rebrand ke 3DRBXMT (3D Roblox Model Mobile Tools)" data-t-en="Rebranded to 3DRBXMT (3D Roblox Model Mobile Tools)">Rebrand ke 3DRBXMT (3D Roblox Model Mobile Tools)</span></li>
-          <li><span class="tl-tag tag-new">NEW</span><span data-t-id="Security popup dengan penjelasan transparansi & bukti open source" data-t-en="Security popup with transparency explanation & open source proof">Security popup dengan penjelasan transparansi & bukti open source</span></li>
-          <li><span class="tl-tag tag-feat">IMPROVE</span><span data-t-id="Dukungan bilingual (ID/EN) di seluruh interface" data-t-en="Bilingual support (ID/EN) across the interface">Dukungan bilingual (ID/EN) di seluruh interface</span></li>
-        </ul>
-      </div>
-    </div>
-
-    <div class="tl-item">
-      <div class="tl-dot"></div>
-      <div class="tl-version">v1.0</div>
-      <div class="tl-date"><span data-t-id="Rilis Awal" data-t-en="Initial Release">Rilis Awal</span></div>
-      <div class="tl-card">
-        <ul class="tl-changes">
-          <li><span class="tl-tag tag-feat">CORE</span><span data-t-id="Download avatar Roblox sebagai OBJ/GLTF dengan UV texture" data-t-en="Download Roblox avatars as OBJ/GLTF with UV texture">Download avatar Roblox sebagai OBJ/GLTF dengan UV texture</span></li>
-          <li><span class="tl-tag tag-feat">CORE</span><span data-t-id="Dukungan katalog item & audio Roblox" data-t-en="Roblox catalog item & audio support">Dukungan katalog item & audio Roblox</span></li>
-          <li><span class="tl-tag tag-feat">CORE</span><span data-t-id="Convert RBXM → GLB dengan dukungan Union/CSG" data-t-en="Convert RBXM → GLB with Union/CSG support">Convert RBXM → GLB dengan dukungan Union/CSG</span></li>
-          <li><span class="tl-tag tag-feat">CORE</span><span data-t-id="Login Roblox OAuth opsional untuk limit lebih tinggi" data-t-en="Optional Roblox OAuth login for higher limits">Login Roblox OAuth opsional untuk limit lebih tinggi</span></li>
-        </ul>
-      </div>
-    </div>
-
+    <!-- Show Past Updates Button -->
+    <a href="/patch-history.html" class="patch-history-btn" data-t-id="Show Past Updates" data-t-en="Show Past Updates">
+      <span class="patch-history-icon">📜</span>
+      <span class="patch-history-text" data-t-id="Show Past Updates" data-t-en="Show Past Updates">Show Past Updates</span>
+      <span class="patch-history-arrow" aria-hidden="true">→</span>
+    </a>
   </div>
 </section>
 
@@ -9243,6 +9103,16 @@ document.addEventListener('DOMContentLoaded', checkMaintenanceStatus);
   const titleEl = document.getElementById('loading-title');
   const body = document.body;
 
+  // Version-based loading: only show on first visit or version change
+  const APP_VERSION = '1.0.0'; // Increment this on significant updates
+  const seenVersion = localStorage.getItem('loading_seen_version');
+  if (seenVersion === APP_VERSION) {
+    // Same version seen before - skip loading entirely
+    overlay.style.display = 'none';
+    body.classList.remove('loading');
+    return;
+  }
+
   // Anti-bypass: force body loading state immediately
   body.classList.add('loading');
   overlay.classList.add('force-show');
@@ -9311,11 +9181,12 @@ document.addEventListener('DOMContentLoaded', checkMaintenanceStatus);
           if (stageIndex < stages.length - 1) {
             setTimeout(() => updateStage(stageIndex + 1), 600);
           } else {
-            // All done - hide overlay
+            // All done - hide overlay and save version
             setTimeout(() => {
               overlay.classList.add('hidden');
               overlay.classList.remove('force-show');
               body.classList.remove('loading');
+              localStorage.setItem('loading_seen_version', '1.0.0');
               setTimeout(() => overlay.style.display = 'none', 400);
             }, 800);
           }
@@ -9328,6 +9199,15 @@ document.addEventListener('DOMContentLoaded', checkMaintenanceStatus);
     // Start loading sequence
     updateStage(0);
   }
+
+  // Skip loading - save version and hide
+  window.skipLoading = function() {
+    localStorage.setItem('loading_seen_version', '1.0.0');
+    overlay.classList.add('hidden');
+    overlay.classList.remove('force-show');
+    body.classList.remove('loading');
+    overlay.style.display = 'none';
+  };
 
   // Small delay to show the loading screen
   setTimeout(() => {
