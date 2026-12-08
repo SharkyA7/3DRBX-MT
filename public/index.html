@@ -1728,6 +1728,47 @@ window.downloadModelOBJZip = async function(customStatusEl, customBtn){
         </select>
         <button class="btn" id="av-btn" onclick="fetchAvatar()">▶ <span data-t-id="FETCH" data-t-en="FETCH">FETCH</span></button><div class="fetch-progress-wrap"><div class="fetch-progress-label"><span data-t-id="Menuju rekomendasi login" data-t-en="Towards login recommendation">Menuju rekomendasi login</span><span class="count" id="fp-count-avatar">0/5</span></div><div class="fetch-progress-track"><div class="fetch-progress-fill" id="fp-fill-avatar"></div></div></div>
       </div>
+      <div class="row" style="margin-top:8px">
+        <button class="btn btn-cyan" id="av-pk-toggle-btn" onclick="toggleAvatarPackedMode()" style="width:100%">📦 <span data-t-id="AVATAR PACKED" data-t-en="AVATAR PACKED">AVATAR PACKED</span></button>
+      </div>
+      <div id="av-packed-inline" style="display:none;margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">
+        <div class="row">
+          <div style="flex:1;min-width:180px">
+            <input type="text" id="av-pk-input" data-t-ph-id="Username atau User ID Roblox" data-t-ph-en="Roblox Username or User ID" placeholder="Username atau User ID Roblox">
+          </div>
+          <button class="btn" id="av-pk-add-btn" onclick="addPackedAvatar()">▶ <span data-t-id="FETCH" data-t-en="FETCH">FETCH</span></button>
+        </div>
+        <p class="hint"><span data-t-id="Tambahkan avatar satu per satu, lalu FETCH lagi untuk avatar berikutnya." data-t-en="Add avatars one at a time, then FETCH again for the next avatar.">Tambahkan avatar satu per satu, lalu FETCH lagi untuk avatar berikutnya.</span></p>
+
+        <div style="display:flex;align-items:center;gap:10px;margin:12px 0">
+          <div style="flex:1;height:1px;background:var(--border)"></div>
+          <span style="font-size:9px;color:var(--muted);letter-spacing:.04em"><span data-t-id="ATAU" data-t-en="OR">ATAU</span></span>
+          <div style="flex:1;height:1px;background:var(--border)"></div>
+        </div>
+
+        <input type="file" id="av-pk-file-input" accept=".txt,text/plain" style="display:none" onchange="addPackedAvatarsFromFile(this.files[0]); this.value=''">
+        <button class="btn" type="button" style="width:100%" onclick="document.getElementById('av-pk-file-input').click()">📄 <span data-t-id="UPLOAD .TXT" data-t-en="UPLOAD .TXT">UPLOAD .TXT</span></button>
+        <p class="hint"><span data-t-id="Satu Username atau User ID per baris. Semua langsung ditambahkan sekaligus." data-t-en="One Username or User ID per line. All added at once.">Satu Username atau User ID per baris. Semua langsung ditambahkan sekaligus.</span></p>
+
+        <div class="status-box idle" id="av-pk-status"><div class="dot"></div><span id="av-pk-msg"><span data-t-id="Belum ada avatar." data-t-en="No avatars yet.">Belum ada avatar.</span></span></div>
+
+        <div id="av-pk-preview" style="display:none;margin-top:12px">
+          <div class="label"><span data-t-id="PACKED AVATAR PREVIEW" data-t-en="PACKED AVATAR PREVIEW">PACKED AVATAR PREVIEW</span> (<span id="av-pk-count">0</span>)</div>
+          <div class="packed-grid" id="av-pk-grid"></div>
+        </div>
+
+        <div id="av-pk-download" style="display:none;margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">
+          <div class="label"><span data-t-id="DOWNLOAD" data-t-en="DOWNLOAD">DOWNLOAD</span></div>
+          <div class="row" style="margin-bottom:8px">
+            <select id="av-pk-format" style="flex:0 0 120px;min-width:120px">
+              <option value="obj">OBJ + MTL</option>
+              <option value="gltf">GLTF</option>
+            </select>
+          </div>
+          <button class="btn btn-green" id="av-pk-download-btn" onclick="downloadPackedAvatars()" style="width:100%">⬇ <span data-t-id="DOWNLOAD AVATAR PACKED ZIP" data-t-en="DOWNLOAD AVATAR PACKED ZIP">DOWNLOAD AVATAR PACKED ZIP</span></button>
+          <div class="prog" style="margin-top:8px"><div class="prog-fill" id="av-pk-prog"></div></div>
+        </div>
+      </div>
       <div class="status-box idle" id="av-status"><div class="dot"></div><span id="av-msg">Siap.</span></div>
       <div class="prog"><div class="prog-fill" id="av-prog"></div></div>
       <div id="error-detail" style="display:none;margin-top:8px;padding:8px;background:rgba(255,0,0,.1);border:1px solid rgba(255,0,0,.3);border-radius:4px;font-size:9px;color:#ff8888"></div>
@@ -3480,6 +3521,228 @@ async function downloadAvatar(format){
   }finally{
     if(btn) btn.disabled=false;
   }
+}
+
+// ── AVATAR PACKED (Batch Download) ──────────────────────────────────
+let packedAvatars = []; // { user, username, userId, thumbnailUrl, rigType }
+
+function toggleAvatarPackedMode(){
+  const section = document.getElementById('av-packed-inline');
+  const btn = document.getElementById('av-pk-toggle-btn');
+  if(section.style.display === 'none'){
+    section.style.display = 'block';
+    btn.textContent = '📦 ' + (document.documentElement.lang === 'en' ? 'HIDE AVATAR PACKED' : 'SEMBUNYIKAN AVATAR PACKED');
+  }else{
+    section.style.display = 'none';
+    btn.textContent = '📦 ' + (document.documentElement.lang === 'en' ? 'AVATAR PACKED' : 'AVATAR PACKED');
+  }
+}
+
+async function addPackedAvatar(){
+  const input = document.getElementById('av-pk-input');
+  const user = input.value.trim();
+  if(!user){ st('av-pk-status','Masukkan Username atau User ID Roblox.','err'); return; }
+
+  const btn = document.getElementById('av-pk-add-btn');
+  const fileBtn = document.querySelector('button[onclick*="av-pk-file-input"]');
+  btn.disabled = true;
+  if(fileBtn) fileBtn.disabled = true;
+  st('av-pk-status',`⏳ Mengambil avatar "${user}"…`,'loading');
+
+  try{
+    const res = await fetch(`${BASE}/api/avatar/info?user=${encodeURIComponent(user)}`);
+    if(!res.ok){ const e = await res.json(); throw new Error(e.error || 'Avatar tidak ditemukan'); }
+    const data = await res.json();
+
+    // Check duplicate
+    if(packedAvatars.some(a => a.userId === data.userId)){
+      st('av-pk-status',`✗ "${data.username}" sudah ada di daftar.`,'err');
+      return;
+    }
+
+    packedAvatars.push({
+      user: user,
+      username: data.username,
+      userId: data.userId,
+      thumbnailUrl: data.thumbnailUrl,
+      rigType: data.rigType
+    });
+    input.value = '';
+    renderPackedAvatarGrid();
+    st('av-pk-status',`✓ "${data.username}" ditambahkan. (${packedAvatars.length} avatar)`,'ok');
+  }catch(e){
+    st('av-pk-status','✗ '+e.message,'err');
+  }finally{
+    btn.disabled = false;
+    if(fileBtn) fileBtn.disabled = false;
+  }
+}
+
+async function addPackedAvatarsFromFile(file){
+  const text = await file.text();
+  const users = text.split(/\r?\n/).map(s => s.trim()).filter(s => s.length > 0);
+  if(users.length === 0){ st('av-pk-status','File kosong.','err'); return; }
+  if(users.length > 20){ st('av-pk-status','Maksimal 20 avatar sekaligus.','err'); return; }
+
+  const btn = document.getElementById('av-pk-add-btn');
+  const fileBtn = document.querySelector('button[onclick*="av-pk-file-input"]');
+  btn.disabled = true;
+  if(fileBtn) fileBtn.disabled = true;
+
+  let added = 0, skipped = 0, failed = 0;
+  for(let i=0; i<users.length; i++){
+    st('av-pk-status',`⏳ Menambahkan avatar ${i+1}/${users.length}…`,'loading');
+    try{
+      const res = await fetch(`${BASE}/api/avatar/info?user=${encodeURIComponent(users[i])}`);
+      if(!res.ok) throw new Error('Gagal mengambil info');
+      const data = await res.json();
+      if(packedAvatars.some(a => a.userId === data.userId)){
+        skipped++; continue;
+      }
+      packedAvatars.push({
+        user: users[i],
+        username: data.username,
+        userId: data.userId,
+        thumbnailUrl: data.thumbnailUrl,
+        rigType: data.rigType
+      });
+      added++;
+    }catch(e){
+      failed++;
+    }
+  }
+  renderPackedAvatarGrid();
+  const parts = [`✓ ${added} avatar ditambahkan`];
+  if(skipped) parts.push(`${skipped} sudah ada`);
+  if(failed) parts.push(`${failed} gagal`);
+  st('av-pk-status', parts.join(', ') + ` (${packedAvatars.length} total)`, added>0 ? 'ok' : 'err');
+  btn.disabled = false;
+  if(fileBtn) fileBtn.disabled = false;
+}
+
+function removePackedAvatar(userId){
+  packedAvatars = packedAvatars.filter(a => a.userId !== userId);
+  renderPackedAvatarGrid();
+  st('av-pk-status', packedAvatars.length ? `${packedAvatars.length} avatar di daftar.` : 'Belum ada avatar.', 'idle');
+}
+
+function renderPackedAvatarGrid(){
+  const grid = document.getElementById('av-pk-grid');
+  const previewCard = document.getElementById('av-pk-preview');
+  const dlCard = document.getElementById('av-pk-download');
+  document.getElementById('av-pk-count').textContent = packedAvatars.length;
+
+  if(packedAvatars.length === 0){
+    previewCard.style.display = 'none';
+    dlCard.style.display = 'none';
+    grid.innerHTML = '';
+    return;
+  }
+  previewCard.style.display = 'block';
+  dlCard.style.display = 'block';
+
+  grid.innerHTML = packedAvatars.map(a => `
+    <div class="packed-item">
+      <div class="packed-thumb">
+        ${a.thumbnailUrl ? `<img src="${a.thumbnailUrl}" alt="${a.username}">` : '👤'}
+      </div>
+      <div class="packed-info">
+        <div class="packed-name">${a.username}</div>
+        <div class="packed-meta">ID: ${a.userId} · ${a.rigType}</div>
+      </div>
+      <button class="packed-remove" onclick="removePackedAvatar(${a.userId})" title="Hapus">✕</button>
+    </div>
+  `).join('');
+}
+
+async function downloadPackedAvatars(){
+  if(packedAvatars.length === 0){
+    st('av-pk-status','Belum ada avatar di daftar.','err');
+    return;
+  }
+  const format = document.getElementById('av-pk-format').value;
+  const btn = document.getElementById('av-pk-download-btn');
+  btn.disabled = true;
+  prog('av-pk-prog', 0);
+
+  const JSZip = window.JSZip;
+  if(!JSZip){
+    st('av-pk-status','JSZip belum dimuat, coba lagi sebentar.','err');
+    btn.disabled = false;
+    return;
+  }
+
+  const masterZip = new JSZip();
+  let successCount = 0, failCount = 0;
+
+  st('av-pk-status',`⏳ Mengunduh ${packedAvatars.length} avatar…`,'loading');
+
+  for(let i = 0; i < packedAvatars.length; i++){
+    const avatar = packedAvatars[i];
+    const pct = Math.round(((i) / packedAvatars.length) * 100);
+    prog('av-pk-prog', pct);
+    st('av-pk-status',`⏳ (${i+1}/${packedAvatars.length}) Mengunduh ${avatar.username}…`,'loading');
+
+    try{
+      const params = new URLSearchParams({ user: avatar.user, format: 'obj' });
+      const res = await fetch(`${BASE}/api/v2/avatar?${params.toString()}`);
+      if(!res.ok){
+        const t = await res.text();
+        let e = {error: t}; try{ e = JSON.parse(t); }catch(_){}
+        throw new Error(e.error || t || `HTTP ${res.status}`);
+      }
+      const blob = await res.blob();
+      const zip = await JSZip.loadAsync(blob);
+
+      // Use avatar username as folder name
+      let folderName = avatar.username.replace(/[<>:"\/\\|?*]/g, '_').substring(0, 100);
+
+      // Add all files from this avatar's ZIP into masterZip under folderName/
+      for(const [filename, file] of Object.entries(zip.files)){
+        if(!file.dir){
+          const content = await file.async('uint8array');
+          masterZip.file(`${folderName}/${filename}`, content);
+        }
+      }
+      successCount++;
+    }catch(e){
+      failCount++;
+      console.error(`Packed avatar failed for ${avatar.username}:`, e);
+    }
+  }
+
+  prog('av-pk-prog', 100);
+
+  if(successCount === 0){
+    st('av-pk-status','✗ Semua avatar gagal diunduh.','err');
+    btn.disabled = false;
+    return;
+  }
+
+  // Add a README
+  const readme = `PACKED AVATAR EXPORT\n==================\nTotal: ${successCount} avatar${successCount!==1?'s':''}\nFailed: ${failCount}\n\nStructure:\nEach avatar is in its own folder named after the avatar username.\nEach folder contains: .obj, .mtl, and texture .png files.\n\nImport in Nomad Sculpt / Prisma 3D / Blender:\n  1. Extract the ZIP\n  2. Open each avatar's folder\n  3. Import the .obj file (textures auto-linked via .mtl)\n\nGenerated by 3DRBX-MT`;
+  masterZip.file('README.txt', readme);
+
+  // Generate and download master ZIP
+  st('av-pk-status','⏳ Membuat ZIP gabungan…','loading');
+  try{
+    const masterBlob = await masterZip.generateAsync({type:'blob', compression:'DEFLATE', compressionOptions:{level:6}});
+    const a = Object.assign(document.createElement('a'),{
+      href: URL.createObjectURL(masterBlob),
+      download: `packed_avatars_${successCount}items.zip`
+    });
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }catch(e){
+    st('av-pk-status','✗ Gagal membuat ZIP: '+e.message,'err');
+    btn.disabled = false;
+    return;
+  }
+
+  let msg = `✓ ${successCount} avatar berhasil dikemas!`;
+  if(failCount > 0) msg += ` (${failCount} gagal)`;
+  st('av-pk-status', msg, 'ok');
+  btn.disabled = false;
 }
 
 // ── CATALOG ───────────────────────────────────────────────────────
