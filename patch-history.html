@@ -99,6 +99,46 @@
     <section class="patch-section">
       <div class="patch-header"><span data-t-id="PATCH NOTES HISTORY" data-t-en="PATCH NOTES HISTORY">PATCH NOTES HISTORY</span></div>
       <div class="timeline" id="timeline">
+        <!-- v3.5 -->
+        <div class="tl-item">
+          <div class="tl-dot"></div>
+          <div class="tl-version">v3.5</div>
+          <div class="tl-date"><span data-t-id="10 December 2026" data-t-en="December 10, 2026">10 December 2026</span></div>
+          <div class="tl-card">
+            <ul class="tl-changes">
+              <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="Generate Maps button stuck in GENERATING state after cancelling upscale — added error handling in generateTexMaps to reset button" data-t-en="Generate Maps button stuck in GENERATING state after cancelling upscale — added error handling in generateTexMaps to reset button">Generate Maps button stuck in GENERATING state after cancelling upscale — added error handling in generateTexMaps to reset button</span></li>
+              <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="xBRZ & ScalePx filter zoom bug — simplified implementations used fixed kernel scale instead of actual src/dst scale factors" data-t-en="xBRZ & ScalePx filter zoom bug — simplified implementations used fixed kernel scale instead of actual src/dst scale factors">xBRZ & ScalePx filter zoom bug — simplified implementations used fixed kernel scale instead of actual src/dst scale factors</span></li>
+              <li><span class="tl-tag tag-new">NEW</span><span data-t-id="Upscale progress bar with percentage, current map tracking, and complete/cancelled states" data-t-en="Upscale progress bar with percentage, current map tracking, and complete/cancelled states">Upscale progress bar with percentage, current map tracking, and complete/cancelled states</span></li>
+              <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="Apply Upscale button not enabled when upscale section shown — added button state initialization in showCard" data-t-en="Apply Upscale button not enabled when upscale section shown — added button state initialization in showCard">Apply Upscale button not enabled when upscale section shown — added button state initialization in showCard</span></li>
+              <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="Progress bar now resets to 0% at start of each upscale operation" data-t-en="Progress bar now resets to 0% at start of each upscale operation">Progress bar now resets to 0% at start of each upscale operation</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- v3.4 -->
+        <div class="tl-item">
+          <div class="tl-dot"></div>
+          <div class="tl-version">v3.4</div>
+          <div class="tl-date"><span data-t-id="8 December 2026" data-t-en="December 8, 2026">8 December 2026</span></div>
+          <div class="tl-card">
+            <ul class="tl-changes">
+              <li><span class="tl-tag tag-new">NEW</span><span data-t-id="Texture import security validation — blocks scripts, steganography, polyglot files, LSB anomalies, and metadata threats" data-t-en="Texture import security validation — blocks scripts, steganography, polyglot files, LSB anomalies, and metadata threats">Texture import security validation — blocks scripts, steganography, polyglot files, LSB anomalies, and metadata threats</span></li>
+              <li><span class="tl-tag tag-new">NEW</span><span data-t-id="PATCH NOTES redesign — collapsible dropdown + dedicated patch-history.html page with full changelog" data-t-en="PATCH NOTES redesign — collapsible dropdown + dedicated patch-history.html page with full changelog">PATCH NOTES redesign — collapsible dropdown + dedicated patch-history.html page with full changelog</span></li>
+              <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="Language toggle consistency — unified setGlobalLang system with shared rbx3d_lang localStorage" data-t-en="Language toggle consistency — unified setGlobalLang system with shared rbx3d_lang localStorage">Language toggle consistency — unified setGlobalLang system with shared rbx3d_lang localStorage</span></li>
+              <li><span class="tl-tag tag-new">NEW</span><span data-t-id="Auto-upscale on Import — checkbox triggers full pipeline (generate → upscale → preview)" data-t-en="Auto-upscale on Import — checkbox triggers full pipeline (generate → upscale → preview)">Auto-upscale on Import — checkbox triggers full pipeline (generate → upscale → preview)</span></li>
+              <li><span class="tl-tag tag-new">NEW</span><span data-t-id="Preserve selected map preview — grid remembers active map across imports/regenerations" data-t-en="Preserve selected map preview — grid remembers active map across imports/regenerations">Preserve selected map preview — grid remembers active map across imports/regenerations</span></li>
+              <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="Upscale GPU transparent output fallback — framebuffer status 0 falls back to CPU" data-t-en="Upscale GPU transparent output fallback — framebuffer status 0 falls back to CPU">Upscale GPU transparent output fallback — framebuffer status 0 falls back to CPU</span></li>
+              <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="Upscaling before map generation blocked — shows 'Please generate maps first'" data-t-en="Upscaling before map generation blocked — shows 'Please generate maps first'">Upscaling before map generation blocked — shows 'Please generate maps first'</span></li>
+              <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="Cancel button race condition fixed — progress callbacks no longer overwrite 'Upscale cancelled' status" data-t-en="Cancel button race condition fixed — progress callbacks no longer overwrite 'Upscale cancelled' status">Cancel button race condition fixed — progress callbacks no longer overwrite 'Upscale cancelled' status</span></li>
+              <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="Blackman-Harris window function centering bug fixed in JS, GLSL & WGSL shaders" data-t-en="Blackman-Harris window function centering bug fixed in JS, GLSL & WGSL shaders">Blackman-Harris window function centering bug fixed in JS, GLSL & WGSL shaders</span></li>
+              <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="Chain filter black stripes fixed — true two-pass separable convolution" data-t-en="Chain filter black stripes fixed — true two-pass separable convolution">Chain filter black stripes fixed — true two-pass separable convolution</span></li>
+              <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="Cumulative upscaling (zooming) fixed — texOriginalMaps storage reads from original on each Apply" data-t-en="Cumulative upscaling (zooming) fixed — texOriginalMaps storage reads from original on each Apply">Cumulative upscaling (zooming) fixed — texOriginalMaps storage reads from original on each Apply</span></li>
+              <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="Stale maps on new texture fixed — resetTextureState clears canvases to 1×1" data-t-en="Stale maps on new texture fixed — resetTextureState clears canvases to 1×1">Stale maps on new texture fixed — resetTextureState clears canvases to 1×1</span></li>
+              <li><span class="tl-tag tag-feat">IMPROVE</span><span data-t-id="Sitemap.xml served with proper application/xml Content-Type via vercel.json routes" data-t-en="Sitemap.xml served with proper application/xml Content-Type via vercel.json routes">Sitemap.xml served with proper application/xml Content-Type via vercel.json routes</span></li>
+            </ul>
+          </div>
+        </div>
+
         <!-- v3.2 -->
         <div class="tl-item">
           <div class="tl-dot"></div>

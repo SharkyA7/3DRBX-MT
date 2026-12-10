@@ -1,4 +1,44 @@
 # UV Editor — Patch Notes
+**Version 3.5** — Thursday, December 10, 2026
+
+## 🐛 Texture Generator Fixes & Enhancements
+
+### Critical Bug Fixes
+- **Generate Maps button stuck** — Fixed button staying in "GENERATING..." state after cancelling upscale; added proper error handling in `generateTexMaps` to always reset button state
+- **xBRZ & ScalePx zoom bug** — Fixed simplified implementations using fixed kernel scale (2x/3x/4x) instead of actual source/destination scale factors, causing incorrect "zoomed" output when output dimensions weren't exact multiples
+- **Apply Upscale button not enabled** — Fixed button staying disabled when upscale section shown; added button state initialization in `showCard` function
+- **Progress bar reset** — Progress bar now properly resets to 0% at start of each new upscale operation
+
+### New Features
+- **Upscale progress bar** — Visual progress bar with percentage (0-100%), current map being processed (e.g., "Upscaling ALBEDO (pass 1/2)..."), and complete/cancelled states
+- **Progress tracking** — Shows real-time progress during multi-map upscaling with proper cancellation handling
+
+---
+
+**Version 2.1.0** — Saturday, November 29, 2026
+
+## 🎨 Texture Map Generator — Upscale Fixes
+
+### Critical Bug Fixes
+- **Transparent upscale output** — GPU framebuffer status 0 (GL error) now falls back to CPU instead of producing transparent images
+- **Upscaling before map generation** — "Apply Upscale" and "Download" now block with clear error "Please generate maps first" instead of upscaling 1×1 transparent placeholders
+- **Cancel button race condition** — Progress callbacks no longer overwrite "✕ Upscale cancelled" status message
+- **Blackman-Harris window function** — Fixed centering bug (normalization: `i/(N-1)` → `(i+0.5)/N - 0.5`) in JS, GLSL, and WGSL shaders
+- **Chain filter black stripes** — Implemented true two-pass separable convolution (horizontal + vertical with ping-pong framebuffers)
+- **Cumulative upscaling (zooming)** — Added `texOriginalMaps` storage; each "Apply Upscale" reads from original maps
+- **Stale maps on new texture** — `resetTextureState()` clears canvases to 1×1 when loading new texture
+
+### New Features
+- **Auto-generate on import** — "Auto-upscale on Import" checkbox now triggers full pipeline: generate maps → upscale → preview
+- **Preserve selected map preview** — Grid remembers previously selected map across imports/regenerations
+
+### All 15 Kernels Verified
+- Traditional: Lanczos2/3/4/5, Mitchell, Spline16/36/64, Windowed-Sinc (Hamming/Kaiser/Blackman-Harris), EWA-Jinc, Recursive, Nearest
+- Advanced (CPU fallback): FSR1, NIS, RAVU, xBRZ, ScalePx, CAS, RCAS, Unsharp, Bilateral, Guided
+- Chain filter combinations tested: Lanczos3+Mitchell, Lanczos3+Catmull-Rom, Mitchell+Lanczos3, RobidouxSharp+Lanczos3
+
+---
+
 **Version 2.0.0** — Saturday, October 31, 2026
 
 ---

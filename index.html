@@ -2434,10 +2434,18 @@ window.downloadModelOBJZip = async function(customStatusEl, customBtn){
       .tex-bake-label { padding: 6px 8px; font-size: 10px; color: var(--gray); background: rgba(124,58,237,.15); text-align: center; }
       .tex-bake-canvas { width: 100%; aspect-ratio: 1; display: block; background: #111; }
 
-      .tex-status-bar { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: rgba(255,255,255,.03); border: 1px solid var(--border); border-radius: 6px; font-size: 11px; color: var(--gray); min-height: 36px; }
-      .tex-status-bar .spinner { width: 14px; height: 14px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 1s linear infinite; }
+      .tex-status-bar { display: flex; flex-direction: column; align-items: stretch; gap: 8px; padding: 12px; background: rgba(255,255,255,.03); border: 1px solid var(--border); border-radius: 6px; font-size: 11px; color: var(--gray); min-height: 36px; }
+      .tex-status-bar .spinner { width: 14px; height: 14px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 1s linear infinite; margin-left: auto; }
       @keyframes spin { to { transform: rotate(360deg); } }
       .tex-status-text { flex: 1; }
+
+      /* Upscale Progress Bar */
+      .tex-upscale-progress-wrap { display: flex; flex-direction: column; gap: 4px; }
+      .tex-upscale-progress-bar { width: 100%; height: 6px; background: rgba(0,0,0,.4); border-radius: 3px; overflow: hidden; border: 1px solid var(--border2); }
+      .tex-upscale-progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent2)); border-radius: 3px; transition: width 0.2s ease-out; }
+      .tex-upscale-progress-info { display: flex; justify-content: space-between; align-items: center; font-size: 11px; }
+      .tex-upscale-progress-text { color: var(--white); font-weight: 500; }
+      .tex-upscale-progress-pct { color: var(--accent); font-weight: 600; font-variant-numeric: tabular-nums; }
 
       /* Responsive: stack on mobile */
       @media (max-width: 900px) {
@@ -2690,6 +2698,15 @@ window.downloadModelOBJZip = async function(customStatusEl, customBtn){
             </div>
 
             <div class="tex-status-bar" id="tex-upscale-status" style="display:none">
+              <div class="tex-upscale-progress-wrap">
+                <div class="tex-upscale-progress-bar" id="tex-upscale-progress-bar">
+                  <div class="tex-upscale-progress-fill" id="tex-upscale-progress-fill"></div>
+                </div>
+                <div class="tex-upscale-progress-info">
+                  <span class="tex-upscale-progress-text" id="tex-upscale-progress-text">Preparing...</span>
+                  <span class="tex-upscale-progress-pct" id="tex-upscale-progress-pct">0%</span>
+                </div>
+              </div>
               <div class="spinner"></div>
               <span class="tex-status-text" id="tex-upscale-status-text"></span>
             </div>
@@ -3122,14 +3139,19 @@ window.downloadModelOBJZip = async function(customStatusEl, customBtn){
       <summary class="patch-latest-summary">
         <span class="patch-latest-label" data-t-id="Latest Version" data-t-en="Latest Version">Latest Version</span>
         <div class="patch-latest-version">
-          <span class="tl-version">v3.4 <span class="tl-badge-new">LATEST</span></span>
-          <span class="tl-date"><span data-t-id="8 December 2026" data-t-en="December 8, 2026">8 December 2026</span></span>
+          <span class="tl-version">v3.5 <span class="tl-badge-new">LATEST</span></span>
+          <span class="tl-date"><span data-t-id="10 December 2026" data-t-en="December 10, 2026">10 December 2026</span></span>
         </div>
         <span class="patch-latest-chevron" aria-hidden="true">▼</span>
       </summary>
       <div class="patch-latest-content">
         <div class="tl-card">
           <ul class="tl-changes">
+            <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="Generate Maps button stuck in GENERATING state after cancelling upscale — added error handling in generateTexMaps to reset button" data-t-en="Generate Maps button stuck in GENERATING state after cancelling upscale — added error handling in generateTexMaps to reset button">Generate Maps button stuck in GENERATING state after cancelling upscale — added error handling in generateTexMaps to reset button</span></li>
+            <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="xBRZ & ScalePx filter zoom bug — simplified implementations used fixed kernel scale instead of actual src/dst scale factors" data-t-en="xBRZ & ScalePx filter zoom bug — simplified implementations used fixed kernel scale instead of actual src/dst scale factors">xBRZ & ScalePx filter zoom bug — simplified implementations used fixed kernel scale instead of actual src/dst scale factors</span></li>
+            <li><span class="tl-tag tag-new">NEW</span><span data-t-id="Upscale progress bar with percentage, current map tracking, and complete/cancelled states" data-t-en="Upscale progress bar with percentage, current map tracking, and complete/cancelled states">Upscale progress bar with percentage, current map tracking, and complete/cancelled states</span></li>
+            <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="Apply Upscale button not enabled when upscale section shown — added button state initialization in showCard" data-t-en="Apply Upscale button not enabled when upscale section shown — added button state initialization in showCard">Apply Upscale button not enabled when upscale section shown — added button state initialization in showCard</span></li>
+            <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="Progress bar now resets to 0% at start of each upscale operation" data-t-en="Progress bar now resets to 0% at start of each upscale operation">Progress bar now resets to 0% at start of each upscale operation</span></li>
             <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="Upscale GPU transparent output — framebuffer status 0 (GL error) now falls back to CPU instead of producing transparent images" data-t-en="Upscale GPU transparent output — framebuffer status 0 (GL error) now falls back to CPU instead of producing transparent images">Upscale GPU transparent output — framebuffer status 0 (GL error) now falls back to CPU instead of producing transparent images</span></li>
             <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="Upscaling before map generation blocked — Apply Upscale & Download now show 'Please generate maps first' instead of upscaling 1×1 transparent placeholders" data-t-en="Upscaling before map generation blocked — Apply Upscale & Download now show 'Please generate maps first' instead of upscaling 1×1 transparent placeholders">Upscaling before map generation blocked — Apply Upscale & Download now show 'Please generate maps first' instead of upscaling 1×1 transparent placeholders</span></li>
             <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="Cancel button race condition fixed — progress callbacks no longer overwrite 'Upscale cancelled' status" data-t-en="Cancel button race condition fixed — progress callbacks no longer overwrite 'Upscale cancelled' status">Cancel button race condition fixed — progress callbacks no longer overwrite 'Upscale cancelled' status</span></li>
@@ -3141,15 +3163,7 @@ window.downloadModelOBJZip = async function(customStatusEl, customBtn){
             <li><span class="tl-tag tag-new">NEW</span><span data-t-id="Texture import security validation — blocks images containing scripts, steganography, polyglot files, LSB anomalies, and metadata threats via magic bytes, entropy, and statistical analysis" data-t-en="Texture import security validation — blocks images containing scripts, steganography, polyglot files, LSB anomalies, and metadata threats via magic bytes, entropy, and statistical analysis">Texture import security validation — blocks images containing scripts, steganography, polyglot files, LSB anomalies, and metadata threats via magic bytes, entropy, and statistical analysis</span></li>
             <li><span class="tl-tag tag-new">NEW</span><span data-t-id="PATCH NOTES redesign — collapsible dropdown for latest version with 'Show Past Updates' button linking to dedicated /patch-history.html page with full changelog" data-t-en="PATCH NOTES redesign — collapsible dropdown for latest version with 'Show Past Updates' button linking to dedicated /patch-history.html page with full changelog">PATCH NOTES redesign — collapsible dropdown for latest version with 'Show Past Updates' button linking to dedicated /patch-history.html page with full changelog</span></li>
             <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="Language toggle consistency — unified setGlobalLang system across all pages (index.html, patch-history.html) with shared rbx3d_lang localStorage and two-button ID/EN toggle" data-t-en="Language toggle consistency — unified setGlobalLang system across all pages (index.html, patch-history.html) with shared rbx3d_lang localStorage and two-button ID/EN toggle">Language toggle consistency — unified setGlobalLang system across all pages (index.html, patch-history.html) with shared rbx3d_lang localStorage and two-button ID/EN toggle</span></li>
-            <li><span class="tl-tag tag-new">NEW</span><span data-t-id="Auto-generate on import — Auto-upscale on Import checkbox triggers full pipeline (generate → upscale → preview)" data-t-en="Auto-generate on import — Auto-upscale on Import checkbox triggers full pipeline (generate → upscale → preview)">Auto-generate on import — Auto-upscale on Import checkbox triggers full pipeline (generate → upscale → preview)</span></li>
             <li><span class="tl-tag tag-new">NEW</span><span data-t-id="Preserve selected map preview — grid remembers active map across imports/regenerations" data-t-en="Preserve selected map preview — grid remembers active map across imports/regenerations">Preserve selected map preview — grid remembers active map across imports/regenerations</span></li>
-            <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="Upscale GPU transparent output — framebuffer status 0 (GL error) now falls back to CPU instead of producing transparent images" data-t-en="Upscale GPU transparent output — framebuffer status 0 (GL error) now falls back to CPU instead of producing transparent images">Upscale GPU transparent output — framebuffer status 0 (GL error) now falls back to CPU instead of producing transparent images</span></li>
-            <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="Upscaling before map generation blocked — Apply Upscale &amp; Download now show 'Please generate maps first' instead of upscaling 1×1 transparent placeholders" data-t-en="Upscaling before map generation blocked — Apply Upscale &amp; Download now show 'Please generate maps first' instead of upscaling 1×1 transparent placeholders">Upscaling before map generation blocked — Apply Upscale &amp; Download now show 'Please generate maps first' instead of upscaling 1×1 transparent placeholders</span></li>
-            <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="Cancel button race condition fixed — progress callbacks no longer overwrite 'Upscale cancelled' status" data-t-en="Cancel button race condition fixed — progress callbacks no longer overwrite 'Upscale cancelled' status">Cancel button race condition fixed — progress callbacks no longer overwrite 'Upscale cancelled' status</span></li>
-            <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="Blackman-Harris window function centering bug fixed in JS, GLSL &amp; WGSL shaders" data-t-en="Blackman-Harris window function centering bug fixed in JS, GLSL &amp; WGSL shaders">Blackman-Harris window function centering bug fixed in JS, GLSL &amp; WGSL shaders</span></li>
-            <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="Chain filter black stripes fixed — true two-pass separable convolution (horizontal + vertical)" data-t-en="Chain filter black stripes fixed — true two-pass separable convolution (horizontal + vertical)">Chain filter black stripes fixed — true two-pass separable convolution (horizontal + vertical)</span></li>
-            <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="Cumulative upscaling (zooming) fixed — texOriginalMaps storage reads from original on each Apply" data-t-en="Cumulative upscaling (zooming) fixed — texOriginalMaps storage reads from original on each Apply">Cumulative upscaling (zooming) fixed — texOriginalMaps storage reads from original on each Apply</span></li>
-            <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="Stale maps on new texture fixed — resetTextureState() clears canvases to 1×1" data-t-en="Stale maps on new texture fixed — resetTextureState() clears canvases to 1×1">Stale maps on new texture fixed — resetTextureState() clears canvases to 1×1</span></li>
           </ul>
         </div>
       </div>
@@ -6264,6 +6278,13 @@ function cancelTexUpscale(){
   if(applyBtn) applyBtn.style.display = 'block';
   if(cancelBtn) cancelBtn.style.display = 'none';
   if(st) st.textContent = '✕ Upscale cancelled';
+  // Reset progress bar
+  const progressFill = document.getElementById('tex-upscale-progress-fill');
+  const progressPct = document.getElementById('tex-upscale-progress-pct');
+  const progressText = document.getElementById('tex-upscale-progress-text');
+  if (progressFill) progressFill.style.width = '0%';
+  if (progressPct) progressPct.textContent = '0%';
+  if (progressText) progressText.textContent = 'Cancelled';
 }
 
 // Download all selected upscaled maps as ZIP (uses already-upscaled canvases)
@@ -6943,6 +6964,13 @@ async function upscaleSelectedMaps(targetMaps, dstW, dstH, filter, upscaleOpts =
           if (progressCb) {
             progressCb(pct / 100); // progressCb expects 0-1
           }
+          // Also update progress bar elements directly
+          const progressFill = document.getElementById('tex-upscale-progress-fill');
+          const progressPct = document.getElementById('tex-upscale-progress-pct');
+          const progressText = document.getElementById('tex-upscale-progress-text');
+          if (progressFill) progressFill.style.width = pct + '%';
+          if (progressPct) progressPct.textContent = pct + '%';
+          if (progressText) progressText.textContent = 'Upscaling ' + canvasId.replace('canvas-','').toUpperCase() + passLabel + '...';
           updateStatus('<div class="tex-loading-wrap"><div class="tex-spinner"></div><div class="tex-loading-text">Upscaling ' + canvasId.replace('canvas-','').toUpperCase() + passLabel + '... ' + pct + '%</div></div>');
         }, upscaleOpts.useGPU !== false, signal);
         canvas.width = upscaledCanvas.width;
@@ -6983,6 +7011,13 @@ async function upscaleSelectedMaps(targetMaps, dstW, dstH, filter, upscaleOpts =
     if(cancelBtn) cancelBtn.style.display = 'none';
     const cancelledMsg = "✕ Upscale cancelled";
     updateStatus(cancelledMsg, false);
+    // Reset progress bar
+    const progressFill = document.getElementById('tex-upscale-progress-fill');
+    const progressPct = document.getElementById('tex-upscale-progress-pct');
+    const progressText = document.getElementById('tex-upscale-progress-text');
+    if (progressFill) progressFill.style.width = '0%';
+    if (progressPct) progressPct.textContent = '0%';
+    if (progressText) progressText.textContent = 'Cancelled';
     if (typeof setTexStatus === 'function') {
       setTexStatus(cancelledMsg, 'error');
     }
@@ -6991,6 +7026,14 @@ async function upscaleSelectedMaps(targetMaps, dstW, dstH, filter, upscaleOpts =
 
   if(applyBtn) applyBtn.style.display = 'block';
   if(cancelBtn) cancelBtn.style.display = 'none';
+
+  // Update progress bar to complete
+  const progressFill = document.getElementById('tex-upscale-progress-fill');
+  const progressPct = document.getElementById('tex-upscale-progress-pct');
+  const progressText = document.getElementById('tex-upscale-progress-text');
+  if (progressFill) progressFill.style.width = '100%';
+  if (progressPct) progressPct.textContent = '100%';
+  if (progressText) progressText.textContent = 'Complete';
 
   const successMsg = "✓ Texture loaded: "+dstW+"x"+dstH+" (selected maps upscaled)";
   updateStatus(successMsg, false);
@@ -8528,14 +8571,25 @@ async function generateTexMaps() {
 
   // Auto-upscale if enabled
   const upscaleOpts = window.texUpscale ? window.texUpscale.getOpts() : null;
-  if (upscaleOpts && upscaleOpts.mode !== 'off') {
-    await applyTexUpscale();
-  } else {
-    st.textContent = '✓ Maps generated: ' + window.texCanvas.width + 'x' + window.texCanvas.height;
+  try {
+    if (upscaleOpts && upscaleOpts.mode !== 'off') {
+      await applyTexUpscale();
+    } else {
+      st.textContent = '✓ Maps generated: ' + window.texCanvas.width + 'x' + window.texCanvas.height;
+    }
+  } catch (err) {
+    // Upscale was cancelled or failed - don't overwrite the cancelled status
+    if (err.message !== 'Cancelled') {
+      console.error('[Generate Maps] Upscale error:', err);
+      st.textContent = '✕ Upscale error: ' + err.message;
+      setTexStatus('✕ Upscale error: ' + err.message, 'error');
+    }
+    // If cancelled, the status is already set by cancelTexUpscale/upscaleSelectedMaps
+  } finally {
+    // Always reset button state
+    btn.disabled = false;
+    btn.innerHTML = '<span>⚙</span> <span data-t-id="GENERATE MAPS" data-t-en="GENERATE MAPS">GENERATE MAPS</span>';
   }
-
-  btn.disabled = false;
-  btn.innerHTML = '<span>⚙</span> <span data-t-id="GENERATE MAPS" data-t-en="GENERATE MAPS">GENERATE MAPS</span>';
 }
 
 // Populate map grid
@@ -8702,6 +8756,14 @@ function applyTexUpscale() {
   if (downloadZipBtn) downloadZipBtn.disabled = true;
   if (downloadSingleBtn) downloadSingleBtn.disabled = true;
 
+  // Reset progress bar to 0% for new upscale operation
+  const progressFill = document.getElementById('tex-upscale-progress-fill');
+  const progressPct = document.getElementById('tex-upscale-progress-pct');
+  const progressText = document.getElementById('tex-upscale-progress-text');
+  if (progressFill) progressFill.style.width = '0%';
+  if (progressPct) progressPct.textContent = '0%';
+  if (progressText) progressText.textContent = 'Preparing...';
+
   // Check if maps have been generated before upscaling
   const allCanvasIds = getTargetCanvasIds(upscaleOpts.targetMaps || 'all');
   // Filter out canvases that weren't generated (1x1 placeholders)
@@ -8751,7 +8813,15 @@ function applyTexUpscale() {
     filter2,
     useGPU,
     progressCb: (p) => {
-      if (statusText) statusText.textContent = `Upscaling... ${Math.round(p * 100)}%`;
+      const pct = Math.round(p * 100);
+      if (statusText) statusText.textContent = `Upscaling... ${pct}%`;
+      // Update new progress bar elements
+      const progressFill = document.getElementById('tex-upscale-progress-fill');
+      const progressPct = document.getElementById('tex-upscale-progress-pct');
+      const progressText = document.getElementById('tex-upscale-progress-text');
+      if (progressFill) progressFill.style.width = pct + '%';
+      if (progressPct) progressPct.textContent = pct + '%';
+      if (progressText) progressText.textContent = 'Upscaling...';
     }
   }).then(() => {
     if (applyBtn) applyBtn.style.display = 'block';
@@ -8760,6 +8830,13 @@ function applyTexUpscale() {
     if (downloadZipBtn) downloadZipBtn.disabled = false;
     if (downloadSingleBtn) downloadSingleBtn.disabled = false;
     if (statusText) statusText.textContent = `✓ Upscaled ${targetMaps} to ${dstW}x${dstH}`;
+    // Update progress bar to complete
+    const progressFill = document.getElementById('tex-upscale-progress-fill');
+    const progressPct = document.getElementById('tex-upscale-progress-pct');
+    const progressText = document.getElementById('tex-upscale-progress-text');
+    if (progressFill) progressFill.style.width = '100%';
+    if (progressPct) progressPct.textContent = '100%';
+    if (progressText) progressText.textContent = 'Complete';
     setTexStatus(`✓ Upscaled ${targetMaps} to ${dstW}x${dstH}`, 'success');
 
     // Get valid (non-1x1) canvas IDs for badge/baseData updates
@@ -8789,6 +8866,13 @@ function applyTexUpscale() {
     if (applyBtn) applyBtn.style.display = 'block';
     if (cancelBtn) cancelBtn.style.display = 'none';
     if (statusText) statusText.textContent = '✕ Error: ' + err.message;
+    // Reset progress bar on error/cancellation
+    const progressFill = document.getElementById('tex-upscale-progress-fill');
+    const progressPct = document.getElementById('tex-upscale-progress-pct');
+    const progressText = document.getElementById('tex-upscale-progress-text');
+    if (progressFill) progressFill.style.width = '0%';
+    if (progressPct) progressPct.textContent = '0%';
+    if (progressText) progressText.textContent = err.message === 'Cancelled' ? 'Cancelled' : 'Error';
     setTexStatus('✕ Error: ' + err.message, 'error');
     throw err;
   }).finally(() => {
@@ -8974,6 +9058,12 @@ window.texUpscale = {
   showCard: function(srcW, srcH){
     // Show upscale section
     document.getElementById('tex-section-upscale').style.display = 'block';
+    // Initialize APPLY UPSCALE button state based on current simple mode
+    const simpleModeEl = document.getElementById('tex-upscale-simple');
+    const applyBtn = document.getElementById('tex-upscale-apply');
+    if (simpleModeEl && applyBtn) {
+      applyBtn.disabled = simpleModeEl.value === 'off';
+    }
     // Auto-upscale if enabled
     const autoEl = document.getElementById('tex-upscale-auto');
     if(autoEl && autoEl.checked){

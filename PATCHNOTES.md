@@ -1,4 +1,20 @@
 # UV Editor — Patch Notes
+**Version 3.5** — Thursday, December 10, 2026
+
+## 🐛 Texture Generator Fixes & Enhancements
+
+### Critical Bug Fixes
+- **Generate Maps button stuck** — Fixed button staying in "GENERATING..." state after cancelling upscale; added proper error handling in `generateTexMaps` to always reset button state
+- **xBRZ & ScalePx zoom bug** — Fixed simplified implementations using fixed kernel scale (2x/3x/4x) instead of actual source/destination scale factors, causing incorrect "zoomed" output when output dimensions weren't exact multiples
+- **Apply Upscale button not enabled** — Fixed button staying disabled when upscale section shown; added button state initialization in `showCard` function
+- **Progress bar reset** — Progress bar now properly resets to 0% at start of each new upscale operation
+
+### New Features
+- **Upscale progress bar** — Visual progress bar with percentage (0-100%), current map being processed (e.g., "Upscaling ALBEDO (pass 1/2)..."), and complete/cancelled states
+- **Progress tracking** — Shows real-time progress during multi-map upscaling with proper cancellation handling
+
+---
+
 **Version 2.1.0** — Saturday, November 29, 2026
 
 ## 🎨 Texture Map Generator — Upscale Fixes
