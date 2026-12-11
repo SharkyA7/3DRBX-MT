@@ -2536,6 +2536,15 @@ window.downloadModelOBJZip = async function(customStatusEl, customBtn){
                 <option value="custom" data-t-id="Custom Size" data-t-en="Custom Size">Custom Size</option>
               </select>
             </div>
+            <div class="tex-field">
+              <label><span data-t-id="Quality Preset" data-t-en="Quality Preset">Quality Preset</span></label>
+              <select id="tex-upscale-quality">
+                <option value="fast" data-t-id="Fast (Lanczos3, 1-pass)" data-t-en="Fast (Lanczos3, 1-pass)">Fast</option>
+                <option value="balanced" data-t-id="Balanced (RobidouxSharp, 1-pass)" data-t-en="Balanced (RobidouxSharp, 1-pass)" selected>Balanced</option>
+                <option value="heavy" data-t-id="Heavy (EWA Jinc Sharp + CAS, 2-pass)" data-t-en="Heavy (EWA Jinc Sharp + CAS, 2-pass)">Heavy</option>
+                <option value="custom" data-t-id="Custom (use Filter dropdown)" data-t-en="Custom (use Filter dropdown)">Custom</option>
+              </select>
+            </div>
             <div id="tex-upscale-custom-simple" style="display:none" class="tex-field-row">
               <div class="tex-field"><label><span data-t-id="Width" data-t-en="Width">Width</span></label><input type="number" id="tex-upscale-custom-w" min="1" max="8192" value="2048"></div>
               <div class="tex-field"><label><span data-t-id="Height" data-t-en="Height">Height</span></label><input type="number" id="tex-upscale-custom-h" min="1" max="8192" value="2048"></div>
@@ -6106,7 +6115,8 @@ function getMaxParallelWorkers(srcW, srcH, dstW, dstH) {
   return Math.min(WORKER_COUNT, byWorkerLimit, byTotalLimit);
 }
 
-function upscaleInWorker(srcCanvas, dstW, dstH, kernel, progressCb, useGPU = true, signal) {
+function upscaleInWorker(srcCanvas, dstW, dstH, kernel, progressCb, useGPU = true, signal, chainFilter = false, filter2 = 'none') {
+  console.log('[upscaleInWorker] called with kernel:', kernel, 'chainFilter:', chainFilter, 'filter2:', filter2);
   return new Promise(async (resolve, reject) => {
     const srcW = srcCanvas.width;
     const srcH = srcCanvas.height;
@@ -6118,39 +6128,89 @@ function upscaleInWorker(srcCanvas, dstW, dstH, kernel, progressCb, useGPU = tru
       return;
     }
 
-    // Try GPU upscaler first if available and enabled
-    if (useGPU && gpuUpscaler && gpuUpscaler.backend !== 'cpu') {
+    // If chain filter is enabled, do 2-pass upscaling
+    if (chainFilter && filter2 !== 'none') {
+      console.log('[Upscale] Chain filter enabled: 2-pass upscaling');
+      console.log('[Upscale] Pass 1:', kernel, '→ Pass 2:', filter2);
+
+      // Pass 1: First kernel at full resolution
+      let intermediateCanvas;
       try {
-        console.log('[Upscale] Using GPU backend:', gpuUpscaler.backend, '| kernel:', kernel, '| src:', srcW, 'x', srcH, '→ dst:', dstW, 'x', dstH);
-        const resultCanvas = await gpuUpscaler.upscale(srcCanvas, dstW, dstH, kernel, progressCb, signal);
+        intermediateCanvas = await upscaleSinglePass(srcCanvas, dstW, dstH, kernel, progressCb, useGPU, signal, (p) => {
+          if (progressCb) progressCb(p * 0.5);
+        });
+      } catch (err) {
+        reject(err);
+        return;
+      }
+
+      // Check for cancellation
+      if (signal?.aborted) {
+        reject(new Error('Cancelled'));
+        return;
+      }
+
+      // Pass 2: Second filter on the intermediate result
+      try {
+        const resultCanvas = await upscaleSinglePass(intermediateCanvas, dstW, dstH, filter2, progressCb, useGPU, signal, (p) => {
+          if (progressCb) progressCb(0.5 + p * 0.5);
+        });
         resolve(resultCanvas);
         return;
-      } catch (gpuErr) {
-        console.warn('[Upscale] GPU upscale failed, falling back to CPU:', gpuErr);
-        // Fall through to CPU
+      } catch (err) {
+        reject(err);
+        return;
       }
     }
 
-    // Check for cancellation before CPU fallback
-    if (signal?.aborted) {
-      reject(new Error('Cancelled'));
-      return;
+    // Single pass (original behavior)
+    await upscaleSinglePass(srcCanvas, dstW, dstH, kernel, progressCb, useGPU, signal, progressCb).then(resolve).catch(reject);
+  });
+}
+
+// Single pass upscale function (extracted from original upscaleInWorker)
+async function upscaleSinglePass(srcCanvas, dstW, dstH, kernel, progressCb, useGPU = true, signal, subProgressCb) {
+  const srcW = srcCanvas.width;
+  const srcH = srcCanvas.height;
+
+  // Skip upscale if source and destination dimensions are identical (1x scale)
+  if (srcW === dstW && srcH === dstH) {
+    console.log('[Upscale] Source and destination dimensions match, skipping upscale');
+    return srcCanvas;
+  }
+
+  // Try GPU upscaler first if available and enabled
+  if (useGPU && gpuUpscaler && gpuUpscaler.backend !== 'cpu') {
+    try {
+      console.log('[Upscale] Using GPU backend:', gpuUpscaler.backend, '| kernel:', kernel, '| src:', srcW, 'x', srcH, '→ dst:', dstW, 'x', dstH);
+      const resultCanvas = await gpuUpscaler.upscale(srcCanvas, dstW, dstH, kernel, subProgressCb, signal);
+      return resultCanvas;
+    } catch (gpuErr) {
+      console.warn('[Upscale] GPU upscale failed, falling back to CPU:', gpuErr);
+      // Fall through to CPU
     }
+  }
 
-    // CPU fallback
-    initWorkerPool();
-    resamplerCancelToken.cancelled = false;
+  // Check for cancellation before CPU fallback
+  if (signal?.aborted) {
+    throw new Error('Cancelled');
+  }
 
-    const ctx = srcCanvas.getContext('2d');
-    const srcData = ctx.getImageData(0, 0, srcW, srcH).data;
+  // CPU fallback
+  initWorkerPool();
+  resamplerCancelToken.cancelled = false;
 
-    // Convert to Float32Array for transfer
-    const floatData = new Float32Array(srcData.length);
-    for(let i = 0; i < srcData.length; i++) floatData[i] = srcData[i];
+  const ctx = srcCanvas.getContext('2d');
+  const srcData = ctx.getImageData(0, 0, srcW, srcH).data;
 
-    console.log('[Upscale] Dispatching kernel (CPU):', kernel, '| src:', srcW, 'x', srcH, '→ dst:', dstW, 'x', dstH);
+  // Convert to Float32Array for transfer
+  const floatData = new Float32Array(srcData.length);
+  for(let i = 0; i < srcData.length; i++) floatData[i] = srcData[i];
 
-    const task = { floatData, srcW, srcH, dstW, dstH, kernel, progressCb, resolve, reject };
+  console.log('[Upscale] Dispatching kernel (CPU):', kernel, '| src:', srcW, 'x', srcH, '→ dst:', dstW, 'x', dstH);
+
+  return new Promise((resolve, reject) => {
+    const task = { floatData, srcW, srcH, dstW, dstH, kernel, progressCb: subProgressCb, resolve, reject };
 
     const worker = getIdleWorker();
     if (worker) {
@@ -6796,7 +6856,7 @@ async function finishLoadTexture(img, url){
       texCanvasResult = await upscaleInWorker(srcCanvas, finalW, finalH, upscaleOpts.filter || 'lanczos3', (progress) => {
         const pct = Math.round(progress * 50);
         setTexStatus('Upscaling: ' + pct + '%', 'loading');
-      }, upscaleOpts.useGPU);
+      }, upscaleOpts.useGPU, undefined, upscaleOpts.chainFilter, upscaleOpts.filter2);
     }catch(err){
       console.warn('⚠️ Worker upscale failed, falling back to browser scaling:', err);
       texCanvasResult = document.createElement('canvas');
@@ -6869,6 +6929,7 @@ async function upscaleSelectedMaps(targetMaps, dstW, dstH, filter, upscaleOpts =
   const chainFilter = upscaleOpts.chainFilter;
   const filter2 = upscaleOpts.filter2;
   const totalPasses = chainFilter && filter2 !== 'none' ? 2 : 1;
+  console.log('[upscaleSelectedMaps] filter:', filter, 'chainFilter:', chainFilter, 'filter2:', filter2, 'totalPasses:', totalPasses);
 
   // Use progressCb if provided, otherwise fall back to old status element
   function updateStatus(htmlOrText, isHtml = true) {
@@ -6927,6 +6988,7 @@ async function upscaleSelectedMaps(targetMaps, dstW, dstH, filter, upscaleOpts =
   async function processNext(pass = 1) {
     const currentFilter = pass === 1 ? filter : filter2;
     const passLabel = totalPasses > 1 ? ' (pass ' + pass + '/' + totalPasses + ')' : '';
+    console.log('[upscaleSelectedMaps] processNext pass:', pass, 'currentFilter:', currentFilter);
 
     while (index < canvasIds.length && running < maxConcurrent && !signal.aborted) {
       const canvasId = canvasIds[index++];
@@ -8787,6 +8849,8 @@ function applyTexUpscale() {
   const chainFilter = upscaleOpts.chainFilter;
   const filter2 = upscaleOpts.filter2;
   const useGPU = upscaleOpts.useGPU !== false;
+  console.log('[applyTexUpscale] upscaleOpts:', JSON.stringify(upscaleOpts));
+  console.log('[applyTexUpscale] filter:', filter, 'chainFilter:', chainFilter, 'filter2:', filter2);
 
   // Calculate destination dimensions using computeUpscaleSize (handles factor, custom, snap, caps)
   const srcW = window.texCanvas.width;
@@ -9010,22 +9074,57 @@ window.texUpscale = {
       customH = hEl ? parseInt(hEl.value) : null;
     }
 
-    // Get advanced settings
+    // Get quality preset
+    const qualityEl = document.getElementById('tex-upscale-quality');
+    const quality = qualityEl ? qualityEl.value : 'balanced';
+
+    // Map quality preset to filter settings
+    let filter = 'robidouxsharp';
+    let filter2 = 'none';
+    let chainFilter = false;
+    let useEWA = false;
+
+    switch(quality) {
+      case 'fast':
+        filter = 'lanczos3';
+        break;
+      case 'balanced':
+        filter = 'robidouxsharp';
+        break;
+      case 'heavy':
+        // Heavy: Lanczos3 (GPU) + CAS sharpening (2-pass)
+        // EWA variants cause WebGL context loss (GPU timeout), so use non-EWA Lanczos3 for GPU pass 1
+        filter = 'lanczos3';
+        filter2 = 'cas';
+        chainFilter = true;
+        useEWA = false;
+        break;
+      case 'custom':
+        // Use manual filter dropdown
+        break;
+    }
+
+    // Get advanced settings (override quality preset if custom)
     const filterEl = document.getElementById('tex-upscale-filter');
-    const filter = filterEl ? filterEl.value : 'robidouxsharp';
+    const manualFilter = filterEl ? filterEl.value : 'robidouxsharp';
     const ewaChecked = document.getElementById('tex-upscale-ewa')?.checked;
     const chainChecked = document.getElementById('tex-upscale-chain')?.checked;
     const filter2El = document.getElementById('tex-upscale-filter2');
-    const filter2 = chainChecked && filter2El ? filter2El.value : 'none';
+    const manualFilter2 = chainChecked && filter2El ? filter2El.value : 'none';
     const snapEl = document.getElementById('tex-upscale-snap');
     const snap = snapEl ? snapEl.value : 'none';
     const targetsEl = document.getElementById('tex-upscale-targets');
     const targetMaps = targetsEl ? targetsEl.value : 'all';
     const useGPU = document.getElementById('tex-upscale-gpu')?.checked !== false;
 
+    // If custom quality, use manual settings; otherwise use quality preset
+    let effectiveFilter = quality === 'custom' ? manualFilter : filter;
+    let effectiveFilter2 = quality === 'custom' ? manualFilter2 : filter2;
+    let effectiveChainFilter = quality === 'custom' ? chainChecked : chainFilter;
+    let effectiveUseEWA = quality === 'custom' ? ewaChecked : useEWA;
+
     // Map filter to EWA variant if EWA is checked
-    let effectiveFilter = filter;
-    if(ewaChecked){
+    if(effectiveUseEWA && !effectiveFilter.startsWith('ewa-')){
       const ewaMap = {
         'lanczos2': 'ewa-lanczos2', 'lanczos3': 'ewa-lanczos3', 'lanczos4': 'ewa-lanczos4', 'lanczos5': 'ewa-lanczos5',
         'hermite': 'ewa-hermite', 'catmullrom': 'ewa-catmullrom', 'mitchell': 'ewa-mitchell',
@@ -9034,7 +9133,7 @@ window.texUpscale = {
         'hamming': 'ewa-hamming', 'blackmanharris': 'ewa-blackmanharris', 'kaiser': 'ewa-kaiser',
         'ewa-jinc': 'ewa-jinc', 'ewa-jinc-sharp': 'ewa-jinc-sharp'
       };
-      effectiveFilter = ewaMap[filter] || filter;
+      effectiveFilter = ewaMap[effectiveFilter] || effectiveFilter;
     }
 
     const opts = {
@@ -9042,11 +9141,12 @@ window.texUpscale = {
       mode: (customW && customH) ? 'custom' : 'factor',
       value: factor,
       filter: effectiveFilter,
-      filter2: filter2,
+      filter2: effectiveFilter2,
       snap: snap,
       targetMaps: targetMaps,
       useGPU: useGPU,
-      chainFilter: chainChecked
+      chainFilter: effectiveChainFilter,
+      quality: quality
     };
     if(customW && customH){
       opts.customW = customW;

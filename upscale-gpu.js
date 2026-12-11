@@ -1255,9 +1255,45 @@ class GPUUpscaler {
     return params;
   }
 
-  async upscale(srcCanvas, dstW, dstH, kernelName, progressCb, signal) {
+  async upscale(srcCanvas, dstW, dstH, kernelName, progressCb, signal, chainFilter = false, filter2 = 'none') {
     if (!this.initialized) await this.init();
 
+    // If chain filter is enabled, do 2-pass upscaling
+    if (chainFilter && filter2 !== 'none') {
+      console.log('[GPUUpscaler] Chain filter enabled: 2-pass upscaling');
+      console.log('[GPUUpscaler] Pass 1:', kernelName, '→ Pass 2:', filter2);
+
+      // Pass 1: First kernel at full resolution
+      let intermediateCanvas;
+      try {
+        intermediateCanvas = await this.upscaleSinglePass(srcCanvas, dstW, dstH, kernelName, (p) => {
+          if (progressCb) progressCb(p * 0.5);
+        }, signal);
+      } catch (err) {
+        throw err;
+      }
+
+      // Check for cancellation
+      if (signal?.aborted) {
+        throw new Error('Cancelled');
+      }
+
+      // Pass 2: Second filter on the intermediate result
+      try {
+        const resultCanvas = await this.upscaleSinglePass(intermediateCanvas, dstW, dstH, filter2, (p) => {
+          if (progressCb) progressCb(0.5 + p * 0.5);
+        }, signal);
+        return resultCanvas;
+      } catch (err) {
+        throw err;
+      }
+    }
+
+    // Single pass (original behavior)
+    return this.upscaleSinglePass(srcCanvas, dstW, dstH, kernelName, progressCb, signal);
+  }
+
+  async upscaleSinglePass(srcCanvas, dstW, dstH, kernelName, progressCb, signal) {
     if (this.backend === 'webgpu') {
       return this.upscaleWebGPU(srcCanvas, dstW, dstH, kernelName, progressCb, signal);
     } else if (this.backend === 'webgl2') {
