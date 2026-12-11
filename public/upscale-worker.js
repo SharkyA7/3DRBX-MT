@@ -429,12 +429,15 @@ function ravuScale(srcData, srcW, srcH, dstW, dstH, sharpness) {
 function xbrzScale(srcData, srcW, srcH, dstW, dstH, scale) {
   // Simplified: use nearest neighbor with basic pattern detection
   // Full xBRZ is complex; this is a placeholder using nearest neighbor
+  // Use actual scale factors from src/dst dimensions, not fixed kernel scale
+  const scaleX = dstW / srcW;
+  const scaleY = dstH / srcH;
   const dstData = new Float32Array(dstW * dstH * 4);
 
   for (let y = 0; y < dstH; y++) {
     for (let x = 0; x < dstW; x++) {
-      const srcX = Math.min(Math.round(x / scale), srcW - 1);
-      const srcY = Math.min(Math.round(y / scale), srcH - 1);
+      const srcX = Math.min(Math.round(x / scaleX), srcW - 1);
+      const srcY = Math.min(Math.round(y / scaleY), srcH - 1);
       const si = (srcY * srcW + srcX) * 4;
       const di = (y * dstW + x) * 4;
       dstData[di] = srcData[si];
@@ -452,12 +455,15 @@ function xbrzScale(srcData, srcW, srcH, dstW, dstH, scale) {
 // ============================================================
 function scalepxScale(srcData, srcW, srcH, dstW, dstH, scale) {
   // Simplified: use nearest neighbor
+  // Use actual scale factors from src/dst dimensions, not fixed kernel scale
+  const scaleX = dstW / srcW;
+  const scaleY = dstH / srcH;
   const dstData = new Float32Array(dstW * dstH * 4);
 
   for (let y = 0; y < dstH; y++) {
     for (let x = 0; x < dstW; x++) {
-      const srcX = Math.min(Math.round(x / scale), srcW - 1);
-      const srcY = Math.min(Math.round(y / scale), srcH - 1);
+      const srcX = Math.min(Math.round(x / scaleX), srcW - 1);
+      const srcY = Math.min(Math.round(y / scaleY), srcH - 1);
       const si = (srcY * srcW + srcX) * 4;
       const di = (y * dstW + x) * 4;
       dstData[di] = srcData[si];
