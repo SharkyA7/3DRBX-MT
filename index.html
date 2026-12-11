@@ -6263,7 +6263,18 @@ function runTaskOnWorker(worker, task) {
     if (task) {
       activeTasks.delete(worker);
       // ErrorEvent may not have message populated in all browsers/contexts
-      const errMsg = e.message || e.error?.message || 'Unknown worker error';
+      // Try to get as much info as possible: message, filename, lineno, colno, error stack
+      let errMsg = e.message || e.error?.message || 'Unknown worker error';
+      if (e.filename) errMsg += ` at ${e.filename}:${e.lineno}:${e.colno}`;
+      if (e.error?.stack) errMsg += `\nStack: ${e.error.stack}`;
+      console.error('[Upscale] Worker error details:', {
+        message: e.message,
+        filename: e.filename,
+        lineno: e.lineno,
+        colno: e.colno,
+        error: e.error,
+        stack: e.error?.stack
+      });
       task.reject(new Error('Worker error: ' + errMsg));
     }
     processQueue();
