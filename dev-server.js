@@ -144,10 +144,12 @@ function serveFile(req, res, filePath) {
 
 const server = http.createServer((req, res) => {
   const parsedUrl = url.parse(req.url, true);
-  let filePath = path.join(ROOT, parsedUrl.pathname);
+  // Decode URL-encoded pathname (e.g., %20 -> space) for filesystem access
+  let pathname = decodeURIComponent(parsedUrl.pathname);
+  let filePath = path.join(ROOT, pathname);
 
   // Default to index.html for root
-  if (parsedUrl.pathname === '/' || parsedUrl.pathname === '') {
+  if (pathname === '/' || pathname === '') {
     filePath = path.join(ROOT, 'index.html');
   }
 

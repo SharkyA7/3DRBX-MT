@@ -955,27 +955,36 @@ function buildKernelWeights(kernelName, scale) {
 // ============================================================
 
 function resamplePass(srcData, srcW, srcH, dstW, dstH, kernelName, cancelToken) {
+  console.log('[UpscaleWorker] resamplePass start:', kernelName, srcW, 'x', srcH, '→', dstW, 'x', dstH);
   const hKernel = buildKernelWeights(kernelName, srcW / dstW);
+  console.log('[UpscaleWorker] hKernel built:', hKernel.isSpecial ? 'special' : 'normal', 'radius:', hKernel.radius);
   const vKernel = buildKernelWeights(kernelName, srcH / dstH);
+  console.log('[UpscaleWorker] vKernel built:', vKernel.isSpecial ? 'special' : 'normal', 'radius:', vKernel.radius);
 
   // Handle special kernel types (FSR1, NIS, RAVU, xBRZ, ScalePx, CAS, RCAS, Unsharp, Bilateral, Guided)
   if (hKernel.isSpecial || vKernel.isSpecial) {
+    console.log('[UpscaleWorker] Using special kernel path');
     return resampleSpecial(srcData, srcW, srcH, dstW, dstH, kernelName, cancelToken);
   }
 
   // Handle recursive filters (NoHalo/LoHalo)
   if (hKernel.isRecursive || vKernel.isRecursive) {
+    console.log('[UpscaleWorker] Using recursive kernel path');
     return resampleRecursive(srcData, srcW, srcH, dstW, dstH, kernelName, cancelToken);
   }
 
   // Horizontal pass
+  console.log('[UpscaleWorker] Starting horizontal pass...');
   const hData = resampleHorizontal(srcData, srcW, srcH, dstW, hKernel.weights, hKernel.radius, hKernel.isNearest, cancelToken);
+  console.log('[UpscaleWorker] Horizontal pass done');
 
   // Check cancellation between passes
   if (cancelToken?.cancelled) throw new Error('Cancelled');
 
   // Vertical pass
+  console.log('[UpscaleWorker] Starting vertical pass...');
   const vData = resampleVertical(hData, dstW, srcH, dstH, vKernel.weights, vKernel.radius, vKernel.isNearest, cancelToken);
+  console.log('[UpscaleWorker] Vertical pass done');
 
   return vData;
 }
@@ -1189,6 +1198,7 @@ self.onmessage = function(e) {
 
     let finalData;
 
+    console.log('[UpscaleWorker] Starting resamplePass...');
     if (isSpline64_2xSSAA && Math.abs(avgScale - 2) < 0.1) {
       const intermediateW = srcW * 4;
       const intermediateH = srcH * 4;
@@ -1206,17 +1216,22 @@ self.onmessage = function(e) {
       let effectiveKernel = kernel;
       if (kernel === 'spline64-2xssaa') effectiveKernel = 'spline64';
       else if (kernel === 'ewa-spline64-2xssaa') effectiveKernel = 'ewa-spline64';
+      console.log('[UpscaleWorker] Calling resamplePass with:', effectiveKernel);
       finalData = resamplePass(srcData, srcW, srcH, dstW, dstH, effectiveKernel, cancelToken);
+      console.log('[UpscaleWorker] resamplePass completed');
     }
 
     if (cancelToken?.cancelled) throw new Error('Cancelled');
 
+    console.log('[UpscaleWorker] Converting to Uint8ClampedArray...');
     const result = new Uint8ClampedArray(finalData.length);
     for (let i = 0; i < finalData.length; i++) {
       result[i] = Math.min(255, Math.max(0, Math.round(finalData[i])));
     }
 
+    console.log('[UpscaleWorker] Posting done message...');
     self.postMessage({ type: 'done', data: result, dstW, dstH }, [result.buffer]);
+    console.log('[UpscaleWorker] Done message posted');
   } catch (err) {
     console.error('[UpscaleWorker] Error:', err.message, err.stack);
     self.postMessage({ type: 'error', error: err.message });
