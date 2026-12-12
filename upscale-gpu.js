@@ -1030,9 +1030,12 @@ class GPUUpscaler {
     this.webgpuPipeline = null;
     this.webgpuBindGroupLayout = null;
     this.webglContext = null;
+    this.webglCanvas = null; // Store canvas for context loss events
     this.webglProgram = null;
+    this.webglVAO = null;
     this.webglTexture = null;
     this.webglFramebuffer = null;
+    this.webglContextLost = false;
     this.initialized = false;
   }
 
@@ -1059,19 +1062,45 @@ class GPUUpscaler {
     // Fallback to WebGL 2
     try {
       const canvas = document.createElement('canvas');
+      // Add to DOM (hidden) to prevent browser from killing context for offscreen canvas
+      canvas.style.display = 'none';
+      canvas.style.position = 'absolute';
+      canvas.style.left = '-9999px';
+      document.body.appendChild(canvas);
+
       const gl = canvas.getContext('webgl2', {
         preserveDrawingBuffer: true,
         alpha: true,
         premultipliedAlpha: false
       });
       if (gl) {
+        this.webglCanvas = canvas;
         this.webglContext = gl;
+        this.webglContextLost = false;
+
+        // Handle WebGL context loss
+        canvas.addEventListener('webglcontextlost', (event) => {
+          event.preventDefault();
+          console.warn('[GPUUpscaler] WebGL context lost');
+          this.webglContextLost = true;
+        }, false);
+
+        canvas.addEventListener('webglcontextrestored', () => {
+          console.log('[GPUUpscaler] WebGL context restored, reinitializing...');
+          this.webglContextLost = false;
+          this.initWebGL().catch((err) => {
+            console.error('[GPUUpscaler] Failed to reinitialize WebGL after context restore:', err);
+            this.backend = 'cpu';
+          });
+        }, false);
+
         await this.initWebGL();
         this.backend = 'webgl2';
         this.initialized = true;
         console.log('[GPUUpscaler] Using WebGL 2 backend');
         return this.backend;
       }
+      document.body.removeChild(canvas);
     } catch (e) {
       console.warn('[GPUUpscaler] WebGL 2 init failed:', e);
     }
@@ -1202,6 +1231,54 @@ class GPUUpscaler {
     this.webglVAO = vao;
 
     console.log('[GPUUpscaler] WebGL2 init: format=', renderFormat === gl.RGBA32F ? 'RGBA32F' : renderFormat === gl.RGBA16F ? 'RGBA16F' : 'RGBA8');
+  }
+
+  async restoreWebGL() {
+    if (!this.webglCanvas) {
+      console.error('[GPUUpscaler] No canvas to restore WebGL context');
+      return false;
+    }
+    // Ensure canvas is in DOM
+    if (!this.webglCanvas.parentElement) {
+      this.webglCanvas.style.display = 'none';
+      this.webglCanvas.style.position = 'absolute';
+      this.webglCanvas.style.left = '-9999px';
+      document.body.appendChild(this.webglCanvas);
+    }
+    const gl = this.webglCanvas.getContext('webgl2', {
+      preserveDrawingBuffer: true,
+      alpha: true,
+      premultipliedAlpha: false
+    });
+    if (!gl) {
+      console.error('[GPUUpscaler] Failed to get WebGL2 context after restore');
+      return false;
+    }
+    this.webglContext = gl;
+    this.webglContextLost = false;
+    try {
+      await this.initWebGL();
+      console.log('[GPUUpscaler] WebGL context successfully restored and reinitialized');
+      return true;
+    } catch (err) {
+      console.error('[GPUUpscaler] Failed to reinitialize WebGL after restore:', err);
+      return false;
+    }
+  }
+
+  // Helper to check context loss and attempt restore
+  async checkContextAndRestore(gl, srcCanvas, dstW, dstH, kernelName, progressCb, signal) {
+    if (this.webglContextLost || !this.webglContext || gl.isContextLost()) {
+      console.warn('[GPUUpscaler] WebGL context lost detected, attempting to restore...');
+      const restored = await this.restoreWebGL();
+      if (!restored) {
+        console.error('[GPUUpscaler] Failed to restore WebGL context, falling back to CPU');
+        return { fallback: true };
+      }
+      // Return new context
+      return { gl: this.webglContext, restored: true };
+    }
+    return { gl, restored: false };
   }
 
   getKernelParams(kernelName) {
@@ -1457,7 +1534,13 @@ class GPUUpscaler {
   }
 
   async upscaleWebGL(srcCanvas, dstW, dstH, kernelName, progressCb, signal) {
-    const gl = this.webglContext;
+    // Check for context loss and try to restore using helper
+    const contextCheck = await this.checkContextAndRestore(this.webglContext, srcCanvas, dstW, dstH, kernelName, progressCb, signal);
+    if (contextCheck.fallback) {
+      return this.upscaleCPU(srcCanvas, dstW, dstH, kernelName, progressCb, signal);
+    }
+    const gl = contextCheck.gl;
+
     const srcW = srcCanvas.width;
     const srcH = srcCanvas.height;
 
@@ -1481,7 +1564,7 @@ class GPUUpscaler {
     const readFormat = this.webglReadFormat || gl.RGBA;
     const readType = this.webglReadType || gl.UNSIGNED_BYTE;
 
-    // Helper to check GL errors
+    // Helper to check GL errors AND context loss
     const checkError = (label) => {
       const err = gl.getError();
       if (err !== gl.NO_ERROR) {
@@ -1494,7 +1577,22 @@ class GPUUpscaler {
           [gl.CONTEXT_LOST_WEBGL]: 'CONTEXT_LOST_WEBGL'
         };
         console.error('[GPUUpscaler] GL Error at', label, ':', errNames[err] || `0x${err.toString(16)}`);
+        // If context lost, mark it and throw to abort GL operations
+        if (err === gl.CONTEXT_LOST_WEBGL) {
+          this.webglContextLost = true;
+          throw new Error('CONTEXT_LOST_WEBGL');
+        }
         return true;
+      }
+      return false;
+    };
+
+    // Also check for context loss after error check
+    const checkContext = () => {
+      if (gl.isContextLost()) {
+        console.error('[GPUUpscaler] WebGL context lost detected via isContextLost()');
+        this.webglContextLost = true;
+        throw new Error('CONTEXT_LOST_WEBGL');
       }
       return false;
     };
@@ -1557,7 +1655,9 @@ class GPUUpscaler {
       return this.upscaleCPU(srcCanvas, dstW, dstH, kernelName, progressCb);
     }
 
-    // Create destination texture - ALWAYS use RGBA8 for framebuffer attachment compatibility
+    // Wrap all GL operations in try-catch to handle context loss
+    try {
+      // Create destination texture - ALWAYS use RGBA8 for framebuffer attachment compatibility
     // Float formats (RGBA32F, RGBA16F) are not guaranteed to be color-renderable on all devices
     const dstTexture = gl.createTexture();
     console.log('[GPUUpscaler] dstTexture created:', !!dstTexture);
@@ -1762,6 +1862,13 @@ class GPUUpscaler {
 
     gl.drawArrays(gl.TRIANGLES, 0, 6);
 
+    // Check for context loss after horizontal pass
+    if (gl.isContextLost()) {
+      console.error('[GPUUpscaler] WebGL context lost during horizontal pass');
+      cleanup();
+      return this.upscaleCPU(srcCanvas, dstW, dstH, kernelName, progressCb, signal);
+    }
+
     // Check for GL errors after horizontal pass
     const hDrawErr = gl.getError();
     if (hDrawErr !== gl.NO_ERROR) {
@@ -1795,6 +1902,13 @@ class GPUUpscaler {
     gl.uniform1i(u_pass, 1); // 1 = vertical
 
     gl.drawArrays(gl.TRIANGLES, 0, 6);
+
+    // Check for context loss after vertical pass
+    if (gl.isContextLost()) {
+      console.error('[GPUUpscaler] WebGL context lost during vertical pass');
+      cleanup();
+      return this.upscaleCPU(srcCanvas, dstW, dstH, kernelName, progressCb, signal);
+    }
 
     // Check for GL errors after vertical pass
     const vDrawErr = gl.getError();
@@ -1877,7 +1991,15 @@ class GPUUpscaler {
     if (progressCb) progressCb(1.0);
 
     return resultCanvas;
+  } catch (e) {
+    // Handle WebGL context loss
+    if (e.message === 'CONTEXT_LOST_WEBGL') {
+      console.error('[GPUUpscaler] WebGL context lost during operations, falling back to CPU');
+      return this.upscaleCPU(srcCanvas, dstW, dstH, kernelName, progressCb, signal);
+    }
+    throw e;
   }
+}
 
   async upscaleCPU(srcCanvas, dstW, dstH, kernelName, progressCb, signal) {
     // Use existing CPU worker pool (skip GPU to avoid infinite recursion)

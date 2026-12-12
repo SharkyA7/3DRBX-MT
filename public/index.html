@@ -2776,6 +2776,26 @@ window.downloadModelOBJZip = async function(customStatusEl, customBtn){
                 <span>🔥</span> <span data-t-id="BAKED VERSIONS" data-t-en="BAKED VERSIONS">BAKED VERSIONS</span>
               </button>
             </div>
+            <div class="tex-field" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border2)">
+              <label style="font-size:11px;font-weight:600;color:var(--muted);margin-bottom:6px;display:block">
+                <span data-t-id="DOWNLOAD SINGLE MAP" data-t-en="DOWNLOAD SINGLE MAP">DOWNLOAD SINGLE MAP</span>
+              </label>
+              <select id="download-single-select" style="width:100%;margin-bottom:8px">
+                <option value="albedo">Albedo</option>
+                <option value="normal">Normal</option>
+                <option value="roughness">Roughness</option>
+                <option value="ao">AO</option>
+                <option value="emissive">Emissive</option>
+                <option value="curvature">Curvature</option>
+                <option value="specular">Specular</option>
+                <option value="bump">Bump</option>
+                <option value="metallic">Metallic</option>
+                <option value="alpha">Alpha</option>
+              </select>
+              <button class="tex-btn" onclick="downloadSelectedSingleMap()" style="width:100%">
+                <span>⬇</span> <span data-t-id="DOWNLOAD SELECTED MAP" data-t-en="DOWNLOAD SELECTED MAP">DOWNLOAD SELECTED MAP</span>
+              </button>
+            </div>
           </div>
         </div>
 
@@ -3148,31 +3168,19 @@ window.downloadModelOBJZip = async function(customStatusEl, customBtn){
       <summary class="patch-latest-summary">
         <span class="patch-latest-label" data-t-id="Latest Version" data-t-en="Latest Version">Latest Version</span>
         <div class="patch-latest-version">
-          <span class="tl-version">v3.5 <span class="tl-badge-new">LATEST</span></span>
-          <span class="tl-date"><span data-t-id="10 December 2026" data-t-en="December 10, 2026">10 December 2026</span></span>
+          <span class="tl-version">v3.6 <span class="tl-badge-new">LATEST</span></span>
+          <span class="tl-date"><span data-t-id="12 December 2026" data-t-en="December 12, 2026">12 December 2026</span></span>
         </div>
         <span class="patch-latest-chevron" aria-hidden="true">▼</span>
       </summary>
       <div class="patch-latest-content">
         <div class="tl-card">
           <ul class="tl-changes">
-            <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="Generate Maps button stuck in GENERATING state after cancelling upscale — added error handling in generateTexMaps to reset button" data-t-en="Generate Maps button stuck in GENERATING state after cancelling upscale — added error handling in generateTexMaps to reset button">Generate Maps button stuck in GENERATING state after cancelling upscale — added error handling in generateTexMaps to reset button</span></li>
-            <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="xBRZ & ScalePx filter zoom bug — simplified implementations used fixed kernel scale instead of actual src/dst scale factors" data-t-en="xBRZ & ScalePx filter zoom bug — simplified implementations used fixed kernel scale instead of actual src/dst scale factors">xBRZ & ScalePx filter zoom bug — simplified implementations used fixed kernel scale instead of actual src/dst scale factors</span></li>
-            <li><span class="tl-tag tag-new">NEW</span><span data-t-id="Upscale progress bar with percentage, current map tracking, and complete/cancelled states" data-t-en="Upscale progress bar with percentage, current map tracking, and complete/cancelled states">Upscale progress bar with percentage, current map tracking, and complete/cancelled states</span></li>
-            <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="Apply Upscale button not enabled when upscale section shown — added button state initialization in showCard" data-t-en="Apply Upscale button not enabled when upscale section shown — added button state initialization in showCard">Apply Upscale button not enabled when upscale section shown — added button state initialization in showCard</span></li>
-            <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="Progress bar now resets to 0% at start of each upscale operation" data-t-en="Progress bar now resets to 0% at start of each upscale operation">Progress bar now resets to 0% at start of each upscale operation</span></li>
-            <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="Upscale GPU transparent output — framebuffer status 0 (GL error) now falls back to CPU instead of producing transparent images" data-t-en="Upscale GPU transparent output — framebuffer status 0 (GL error) now falls back to CPU instead of producing transparent images">Upscale GPU transparent output — framebuffer status 0 (GL error) now falls back to CPU instead of producing transparent images</span></li>
-            <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="Upscaling before map generation blocked — Apply Upscale & Download now show 'Please generate maps first' instead of upscaling 1×1 transparent placeholders" data-t-en="Upscaling before map generation blocked — Apply Upscale & Download now show 'Please generate maps first' instead of upscaling 1×1 transparent placeholders">Upscaling before map generation blocked — Apply Upscale & Download now show 'Please generate maps first' instead of upscaling 1×1 transparent placeholders</span></li>
-            <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="Cancel button race condition fixed — progress callbacks no longer overwrite 'Upscale cancelled' status" data-t-en="Cancel button race condition fixed — progress callbacks no longer overwrite 'Upscale cancelled' status">Cancel button race condition fixed — progress callbacks no longer overwrite 'Upscale cancelled' status</span></li>
-            <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="Blackman-Harris window function centering bug fixed in JS, GLSL & WGSL shaders" data-t-en="Blackman-Harris window function centering bug fixed in JS, GLSL & WGSL shaders">Blackman-Harris window function centering bug fixed in JS, GLSL & WGSL shaders</span></li>
-            <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="Chain filter black stripes fixed — true two-pass separable convolution (horizontal + vertical)" data-t-en="Chain filter black stripes fixed — true two-pass separable convolution (horizontal + vertical)">Chain filter black stripes fixed — true two-pass separable convolution (horizontal + vertical)</span></li>
-            <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="Cumulative upscaling (zooming) fixed — texOriginalMaps storage reads from original on each Apply" data-t-en="Cumulative upscaling (zooming) fixed — texOriginalMaps storage reads from original on each Apply">Cumulative upscaling (zooming) fixed — texOriginalMaps storage reads from original on each Apply</span></li>
-            <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="Stale maps on new texture fixed — resetTextureState() clears canvases to 1×1" data-t-en="Stale maps on new texture fixed — resetTextureState() clears canvases to 1×1">Stale maps on new texture fixed — resetTextureState() clears canvases to 1×1</span></li>
-            <li><span class="tl-tag tag-new">NEW</span><span data-t-id="Auto-generate on import — Auto-upscale on Import checkbox triggers full pipeline (generate → upscale → preview)" data-t-en="Auto-generate on import — Auto-upscale on Import checkbox triggers full pipeline (generate → upscale → preview)">Auto-generate on import — Auto-upscale on Import checkbox triggers full pipeline (generate → upscale → preview)</span></li>
-            <li><span class="tl-tag tag-new">NEW</span><span data-t-id="Texture import security validation — blocks images containing scripts, steganography, polyglot files, LSB anomalies, and metadata threats via magic bytes, entropy, and statistical analysis" data-t-en="Texture import security validation — blocks images containing scripts, steganography, polyglot files, LSB anomalies, and metadata threats via magic bytes, entropy, and statistical analysis">Texture import security validation — blocks images containing scripts, steganography, polyglot files, LSB anomalies, and metadata threats via magic bytes, entropy, and statistical analysis</span></li>
-            <li><span class="tl-tag tag-new">NEW</span><span data-t-id="PATCH NOTES redesign — collapsible dropdown for latest version with 'Show Past Updates' button linking to dedicated /patch-history.html page with full changelog" data-t-en="PATCH NOTES redesign — collapsible dropdown for latest version with 'Show Past Updates' button linking to dedicated /patch-history.html page with full changelog">PATCH NOTES redesign — collapsible dropdown for latest version with 'Show Past Updates' button linking to dedicated /patch-history.html page with full changelog</span></li>
-            <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="Language toggle consistency — unified setGlobalLang system across all pages (index.html, patch-history.html) with shared rbx3d_lang localStorage and two-button ID/EN toggle" data-t-en="Language toggle consistency — unified setGlobalLang system across all pages (index.html, patch-history.html) with shared rbx3d_lang localStorage and two-button ID/EN toggle">Language toggle consistency — unified setGlobalLang system across all pages (index.html, patch-history.html) with shared rbx3d_lang localStorage and two-button ID/EN toggle</span></li>
-            <li><span class="tl-tag tag-new">NEW</span><span data-t-id="Preserve selected map preview — grid remembers active map across imports/regenerations" data-t-en="Preserve selected map preview — grid remembers active map across imports/regenerations">Preserve selected map preview — grid remembers active map across imports/regenerations</span></li>
+            <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="RGBA PACKED EXPORT section now visible — fixed tex-section-rgba display:none that was never toggled to block, now shows alongside Download section after map generation" data-t-en="RGBA PACKED EXPORT section now visible — fixed tex-section-rgba display:none that was never toggled to block, now shows alongside Download section after map generation">RGBA PACKED EXPORT section now visible — fixed tex-section-rgba display:none that was never toggled to block, now shows alongside Download section after map generation</span></li>
+            <li><span class="tl-tag tag-new">NEW</span><span data-t-id="Download Single Map added to DOWNLOAD section — dropdown to select and download individual maps (Albedo, Normal, Roughness, AO, Emissive, Curvature, Specular, Bump, Metallic, Alpha) directly" data-t-en="Download Single Map added to DOWNLOAD section — dropdown to select and download individual maps (Albedo, Normal, Roughness, AO, Emissive, Curvature, Specular, Bump, Metallic, Alpha) directly">Download Single Map added to DOWNLOAD section — dropdown to select and download individual maps (Albedo, Normal, Roughness, AO, Emissive, Curvature, Specular, Bump, Metallic, Alpha) directly</span></li>
+            <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="WebGL context loss handling improved — canvas in DOM, webglcontextlost/webglcontextrestored events, auto-restore with checkContextAndRestore(), GPU fallback to CPU workers on context loss" data-t-en="WebGL context loss handling improved — canvas in DOM, webglcontextlost/webglcontextrestored events, auto-restore with checkContextAndRestore(), GPU fallback to CPU workers on context loss">WebGL context loss handling improved — canvas in DOM, webglcontextlost/webglcontextrestored events, auto-restore with checkContextAndRestore(), GPU fallback to CPU workers on context loss</span></li>
+            <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="Mobile OOM crash fixed (Mobile devices) — reduced memory limits (MAX_WORKER_MEMORY=50MB, MAX_TOTAL_MEMORY=150MB), auto-cap output dimensions (4096px/16.7MP), sequential processing for large upscales" data-t-en="Mobile OOM crash fixed (Mobile devices) — reduced memory limits (MAX_WORKER_MEMORY=50MB, MAX_TOTAL_MEMORY=150MB), auto-cap output dimensions (4096px/16.7MP), sequential processing for large upscales">Mobile OOM crash fixed (Mobile devices) — reduced memory limits (MAX_WORKER_MEMORY=50MB, MAX_TOTAL_MEMORY=150MB), auto-cap output dimensions (4096px/16.7MP), sequential processing for large upscales</span></li>
+            <li><span class="tl-tag tag-fix">FIX</span><span data-t-id="Upscaler service worker cache issue fixed — VERSION bumped to v12 for cache invalidation, dev-server.js URL decoding fixed for SVG icons with spaces" data-t-en="Upscaler service worker cache issue fixed — VERSION bumped to v12 for cache invalidation, dev-server.js URL decoding fixed for SVG icons with spaces">Upscaler service worker cache issue fixed — VERSION bumped to v12 for cache invalidation, dev-server.js URL decoding fixed for SVG icons with spaces</span></li>
           </ul>
         </div>
       </div>
@@ -6073,6 +6081,13 @@ function computeUpscaleSize(srcW, srcH, opts){
 
 // ===== Worker Pool for Parallel Upscaling =====
 const WORKER_COUNT = 4; // Adjust based on device cores
+
+// Track GPU vs CPU concurrency separately
+let activeGpuTasks = 0;
+let activeCpuTasks = 0;
+// GPU can run more in parallel since it uses VRAM not system RAM
+const MAX_GPU_PARALLEL = 3; // Max concurrent GPU upscales
+const MAX_CPU_PARALLEL = 4; // Max concurrent CPU workers (limited by pool size)
 let resamplerWorkers = [];
 let resamplerCancelToken = { cancelled: false };
 let workerQueue = [];
@@ -6080,6 +6095,9 @@ let activeWorkers = 0;
 let activeTasks = new Map(); // worker -> { reject, resolve }
 let currentUpscaleController = null; // AbortController for current upscale operation
 let currentUpscalePromise = null; // Promise for the current upscale operation (to avoid race conditions)
+
+// Detect mobile device for lower memory limits
+const isMobile = /Mobi|Android|iPhone|iPad|iPod|Termux/i.test(navigator.userAgent);
 
 // Memory management: estimate bytes needed for a task (input + intermediate + output Float32Arrays)
 function estimateTaskMemory(srcW, srcH, dstW, dstH) {
@@ -6090,10 +6108,14 @@ function estimateTaskMemory(srcW, srcH, dstW, dstH) {
   return inputBytes + outputBytes + intermediateBytes;
 }
 
-// Max memory per worker (adjust based on device) - 100MB default
-const MAX_WORKER_MEMORY = 100 * 1024 * 1024;
-// Max total memory for all active workers
-const MAX_TOTAL_MEMORY = 300 * 1024 * 1024;
+// Max memory per worker (adjust based on device) - 100MB default, 50MB on mobile
+const MAX_WORKER_MEMORY = isMobile ? 50 * 1024 * 1024 : 100 * 1024 * 1024;
+// Max total memory for all active workers - 300MB default, 150MB on mobile
+const MAX_TOTAL_MEMORY = isMobile ? 150 * 1024 * 1024 : 300 * 1024 * 1024;
+
+// Safety cap: max output dimension to prevent OOM
+const MAX_SAFE_OUTPUT_DIM = isMobile ? 4096 : 8192;
+const MAX_SAFE_OUTPUT_PIXELS = isMobile ? 4096 * 4096 : 8192 * 8192;
 
 function initWorkerPool() {
   if (resamplerWorkers.length > 0) return;
@@ -6108,11 +6130,32 @@ function getIdleWorker() {
   return resamplerWorkers.find(w => w.idle);
 }
 
-function getMaxParallelWorkers(srcW, srcH, dstW, dstH) {
+function getMaxParallelWorkers(srcW, srcH, dstW, dstH, useGPU = false) {
+  if (useGPU) {
+    // GPU path: limited by GPU parallelism, not memory
+    // But still cap for very large outputs
+    const outputPixels = dstW * dstH;
+    if (outputPixels > MAX_SAFE_OUTPUT_PIXELS) {
+      return 1; // Force sequential for huge outputs even on GPU
+    }
+    return Math.max(1, MAX_GPU_PARALLEL - activeGpuTasks);
+  }
+  // CPU path: limited by memory and worker pool
   const taskMem = estimateTaskMemory(srcW, srcH, dstW, dstH);
   const byWorkerLimit = Math.max(1, Math.floor(MAX_WORKER_MEMORY / taskMem));
   const byTotalLimit = Math.max(1, Math.floor(MAX_TOTAL_MEMORY / taskMem));
-  return Math.min(WORKER_COUNT, byWorkerLimit, byTotalLimit);
+  let limit = Math.min(WORKER_COUNT, byWorkerLimit, byTotalLimit, MAX_CPU_PARALLEL - activeCpuTasks);
+
+  // Force sequential for very large outputs to prevent OOM
+  const outputPixels = dstW * dstH;
+  if (outputPixels > MAX_SAFE_OUTPUT_PIXELS) {
+    limit = 1;
+  }
+  // Also limit if task memory is too high
+  if (taskMem > MAX_WORKER_MEMORY * 0.8) {
+    limit = 1;
+  }
+  return Math.max(1, limit);
 }
 
 function upscaleInWorker(srcCanvas, dstW, dstH, kernel, progressCb, useGPU = true, signal, chainFilter = false, filter2 = 'none') {
@@ -6183,8 +6226,13 @@ async function upscaleSinglePass(srcCanvas, dstW, dstH, kernel, progressCb, useG
   if (useGPU && gpuUpscaler && gpuUpscaler.backend !== 'cpu') {
     try {
       console.log('[Upscale] Using GPU backend:', gpuUpscaler.backend, '| kernel:', kernel, '| src:', srcW, 'x', srcH, '→ dst:', dstW, 'x', dstH);
-      const resultCanvas = await gpuUpscaler.upscale(srcCanvas, dstW, dstH, kernel, subProgressCb, signal);
-      return resultCanvas;
+      activeGpuTasks++;
+      try {
+        const resultCanvas = await gpuUpscaler.upscale(srcCanvas, dstW, dstH, kernel, subProgressCb, signal);
+        return resultCanvas;
+      } finally {
+        activeGpuTasks--;
+      }
     } catch (gpuErr) {
       console.warn('[Upscale] GPU upscale failed, falling back to CPU:', gpuErr);
       // Fall through to CPU
@@ -6243,12 +6291,14 @@ function runTaskOnWorker(worker, task) {
       resultCtx.putImageData(imageData, 0, 0);
       worker.idle = true;
       activeWorkers--;
+      activeCpuTasks--;
       activeTasks.delete(worker);
       resolve(resultCanvas);
       processQueue();
     } else if (msg.type === 'error') {
       worker.idle = true;
       activeWorkers--;
+      activeCpuTasks--;
       activeTasks.delete(worker);
       console.error('[Upscale] Worker error:', msg.error);
       reject(new Error(msg.error));
@@ -6259,6 +6309,7 @@ function runTaskOnWorker(worker, task) {
   worker.onerror = function(e) {
     worker.idle = true;
     activeWorkers--;
+    activeCpuTasks--;
     const task = activeTasks.get(worker);
     if (task) {
       activeTasks.delete(worker);
@@ -6297,13 +6348,15 @@ function processQueue() {
   // Check memory limit before starting next task
   const task = workerQueue[0]; // peek
   if (task) {
-    const maxParallel = getMaxParallelWorkers(task.srcW, task.srcH, task.dstW, task.dstH);
-    if (activeWorkers >= maxParallel) {
+    const maxParallel = getMaxParallelWorkers(task.srcW, task.srcH, task.dstW, task.dstH, false);
+    if (activeCpuTasks >= maxParallel) {
       return; // Wait for a worker to finish
     }
   }
 
   const nextTask = workerQueue.shift();
+  // Track active CPU task
+  activeCpuTasks++;
   runTaskOnWorker(worker, nextTask);
 }
 
@@ -6327,6 +6380,8 @@ function cancelUpscale() {
   });
   resamplerWorkers = [];
   activeWorkers = 0;
+  activeCpuTasks = 0;
+  activeGpuTasks = 0;
   // Cancel all queued tasks
   workerQueue.forEach(task => task.reject(new Error('Cancelled')));
   workerQueue = [];
@@ -6520,6 +6575,7 @@ function resetTextureState(){
   document.getElementById('tex-section-download').style.display = 'none';
   document.getElementById('tex-section-upscale').style.display = 'none';
   document.getElementById('tex-section-hero').style.display = 'none';
+  document.getElementById('tex-section-rgba').style.display = 'none';
 
   // Hide bake sections
   ['tex-bake-prisma','tex-bake-blender','tex-bake-studio','tex-bake-unreal'].forEach(id => {
@@ -6903,6 +6959,7 @@ async function finishLoadTexture(img, url){
     document.getElementById('tex-section-maps').style.display = 'block';
     document.getElementById('tex-section-download').style.display = 'block';
     document.getElementById('tex-section-upscale').style.display = 'block';
+    document.getElementById('tex-section-rgba').style.display = 'block';
     populateTexMapGrid();
 
     // If specific maps need upscaling, do it after generation
@@ -6988,12 +7045,42 @@ async function upscaleSelectedMaps(targetMaps, dstW, dstH, filter, upscaleOpts =
   const firstCanvas = document.getElementById(canvasIds[0]);
   const srcW = firstOriginalMap ? firstOriginalMap.width : (firstCanvas ? firstCanvas.width : dstW);
   const srcH = firstOriginalMap ? firstOriginalMap.height : (firstCanvas ? firstCanvas.height : dstH);
-  const maxConcurrent = getMaxParallelWorkers(srcW, srcH, dstW, dstH);
+  // Check if GPU will likely be used (GPU available and kernel supported in GPU)
+  const useGpuLikely = upscaleOpts.useGPU !== false && gpuUpscaler && gpuUpscaler.backend !== 'cpu';
+  const maxConcurrent = getMaxParallelWorkers(srcW, srcH, dstW, dstH, useGpuLikely);
 
   let completed = 0;
   const totalMaps = canvasIds.length * totalPasses;
-  let running = 0;
   let index = 0;
+  const mapStartTimes = []; // Track start time for each map
+  const mapDurations = [];  // Track duration for completed maps
+  let heartbeatInterval = null; // For periodic "still running" indicator
+
+  // Heartbeat to show process is still alive
+  function startHeartbeat() {
+    if (heartbeatInterval) return;
+    const dots = ['', '.', '..', '...'];
+    let dotIndex = 0;
+    heartbeatInterval = setInterval(() => {
+      if (signal?.aborted) {
+        clearInterval(heartbeatInterval);
+        heartbeatInterval = null;
+        return;
+      }
+      dotIndex = (dotIndex + 1) % dots.length;
+      const progressText = document.getElementById('tex-upscale-progress-text');
+      const progressPct = document.getElementById('tex-upscale-progress-pct');
+      const baseText = progressText?.textContent?.replace(/\.+$/, '') || '';
+      if (progressText) progressText.textContent = baseText + dots[dotIndex];
+    }, 500);
+  }
+
+  function stopHeartbeat() {
+    if (heartbeatInterval) {
+      clearInterval(heartbeatInterval);
+      heartbeatInterval = null;
+    }
+  }
 
   // Process maps with controlled concurrency
   async function processNext(pass = 1) {
@@ -7001,12 +7088,16 @@ async function upscaleSelectedMaps(targetMaps, dstW, dstH, filter, upscaleOpts =
     const passLabel = totalPasses > 1 ? ' (pass ' + pass + '/' + totalPasses + ')' : '';
     console.log('[upscaleSelectedMaps] processNext pass:', pass, 'currentFilter:', currentFilter);
 
-    while (index < canvasIds.length && running < maxConcurrent && !signal.aborted) {
+    // Check active tasks (both GPU and CPU) for concurrency limit
+    const getActiveCount = () => activeGpuTasks + activeCpuTasks;
+
+    while (index < canvasIds.length && getActiveCount() < maxConcurrent && !signal.aborted) {
       const canvasId = canvasIds[index++];
       const canvas = document.getElementById(canvasId);
       if(!canvas) continue;
 
-      running++;
+      const mapIndex = completed; // Current map being processed
+      mapStartTimes[mapIndex] = performance.now();
 
       // Use original map data as source (prevents cumulative upscaling on repeated clicks)
       const key = canvasId.replace('canvas-', '');
@@ -7037,14 +7128,29 @@ async function upscaleSelectedMaps(targetMaps, dstW, dstH, filter, upscaleOpts =
           if (progressCb) {
             progressCb(pct / 100); // progressCb expects 0-1
           }
+
+          // Calculate estimated time remaining
+          let etaText = '';
+          if (mapDurations.length > 0) {
+            const avgDuration = mapDurations.reduce((a, b) => a + b, 0) / mapDurations.length;
+            const remaining = totalMaps - completed - progress;
+            const estimatedMs = avgDuration * remaining;
+            if (estimatedMs > 1000) {
+              const etaSec = Math.ceil(estimatedMs / 1000);
+              const etaMin = Math.floor(etaSec / 60);
+              const etaSecRem = etaSec % 60;
+              etaText = etaMin > 0 ? ` ~${etaMin}m ${etaSecRem}s left` : ` ~${etaSec}s left`;
+            }
+          }
+
           // Also update progress bar elements directly
           const progressFill = document.getElementById('tex-upscale-progress-fill');
           const progressPct = document.getElementById('tex-upscale-progress-pct');
           const progressText = document.getElementById('tex-upscale-progress-text');
           if (progressFill) progressFill.style.width = pct + '%';
           if (progressPct) progressPct.textContent = pct + '%';
-          if (progressText) progressText.textContent = 'Upscaling ' + canvasId.replace('canvas-','').toUpperCase() + passLabel + '...';
-          updateStatus('<div class="tex-loading-wrap"><div class="tex-spinner"></div><div class="tex-loading-text">Upscaling ' + canvasId.replace('canvas-','').toUpperCase() + passLabel + '... ' + pct + '%</div></div>');
+          if (progressText) progressText.textContent = 'Upscaling ' + canvasId.replace('canvas-','').toUpperCase() + passLabel + etaText;
+          updateStatus('<div class="tex-loading-wrap"><div class="tex-spinner"></div><div class="tex-loading-text">Upscaling ' + canvasId.replace('canvas-','').toUpperCase() + passLabel + '... ' + pct + '%' + etaText + '</div></div>');
         }, upscaleOpts.useGPU !== false, signal);
         canvas.width = upscaledCanvas.width;
         canvas.height = upscaledCanvas.height;
@@ -7053,8 +7159,9 @@ async function upscaleSelectedMaps(targetMaps, dstW, dstH, filter, upscaleOpts =
       } catch (err) {
         console.warn('⚠️ Failed to upscale ' + canvasId + passLabel + ':', err);
       } finally {
+        const duration = performance.now() - mapStartTimes[mapIndex];
+        mapDurations.push(duration);
         completed++;
-        running--;
         // Process next in queue
         if (index < canvasIds.length) {
           await processNext(pass);
@@ -7069,6 +7176,9 @@ async function upscaleSelectedMaps(targetMaps, dstW, dstH, filter, upscaleOpts =
     }
   }
 
+  // Start heartbeat to show process is alive
+  startHeartbeat();
+
   // Start initial batch
   await processNext();
 
@@ -7076,6 +7186,8 @@ async function upscaleSelectedMaps(targetMaps, dstW, dstH, filter, upscaleOpts =
   while (completed < totalMaps && !signal.aborted) {
     await new Promise(r => setTimeout(r, 50));
   }
+
+  stopHeartbeat();
 
   // If cancelled, show cancelled message and throw
   if (signal.aborted) {
@@ -7099,6 +7211,8 @@ async function upscaleSelectedMaps(targetMaps, dstW, dstH, filter, upscaleOpts =
 
   if(applyBtn) applyBtn.style.display = 'block';
   if(cancelBtn) cancelBtn.style.display = 'none';
+
+  stopHeartbeat();
 
   // Update progress bar to complete
   const progressFill = document.getElementById('tex-upscale-progress-fill');
@@ -7779,6 +7893,24 @@ function downloadSingleMap(){
     a.click(); URL.revokeObjectURL(a.href);
   }, "image/png");
 }
+
+function downloadSelectedSingleMap(){
+  if(!texCanvas){
+    alert("Upload texture terlebih dahulu sebelum download.");
+    return;
+  }
+  const id = document.getElementById("download-single-select").value;
+  const c = document.getElementById("canvas-"+id);
+  if(!c) return;
+  c.toBlob(blob => {
+    const a = Object.assign(document.createElement("a"),{
+      href: URL.createObjectURL(blob),
+      download: texOriginalName+"_"+id+".png"
+    });
+    a.click(); URL.revokeObjectURL(a.href);
+  }, "image/png");
+}
+
 async function downloadTextures(){
   if(!texCanvas){return;}
   document.getElementById("tex-status").textContent="Generating ZIP...";
@@ -8249,22 +8381,24 @@ document.addEventListener('DOMContentLoaded', () => {
 </script>
 
 <script>
-const RGBA_MAP_OPTIONS = ["none","albedo","normal","roughness","ao","emissive","curvature","specular","bump","metallic"];
+const RGBA_MAP_OPTIONS = ["albedo","normal","roughness","ao","emissive","curvature","specular","bump","metallic"];
+
 function populateRGBASelects(){
   const ids = ["rgba-r","rgba-g","rgba-b","rgba-a"];
-  const defaults = {"rgba-r":"ao","rgba-g":"roughness","rgba-b":"metallic","rgba-a":"none"};
+  const defaults = {"rgba-r":"ao","rgba-g":"roughness","rgba-b":"metallic","rgba-a":"metallic"};
   ids.forEach(id => {
     const sel = document.getElementById(id);
     if(!sel || sel.options.length > 0) return;
     RGBA_MAP_OPTIONS.forEach(opt => {
       const o = document.createElement("option");
       o.value = opt;
-      o.textContent = opt === "none" ? "None" : opt.charAt(0).toUpperCase()+opt.slice(1);
+      o.textContent = opt.charAt(0).toUpperCase()+opt.slice(1);
       if(opt === defaults[id]) o.selected = true;
       sel.appendChild(o);
     });
   });
 }
+
 let rgbaPackedCanvas = null;
 function generateRGBAPacked(){
   if(!texCanvas) return;
@@ -8274,7 +8408,6 @@ function generateRGBAPacked(){
   setTimeout(() => {
     const w = texCanvas.width, h = texCanvas.height;
     function getData(id){
-      if(id === "none") return null;
       const c = document.getElementById("canvas-"+id);
       return c ? c.getContext("2d").getImageData(0,0,w,h).data : null;
     }
@@ -8504,6 +8637,7 @@ function clearTexture() {
   document.getElementById('tex-section-upscale').style.display = 'none';
   document.getElementById('tex-section-maps').style.display = 'none';
   document.getElementById('tex-section-download').style.display = 'none';
+  document.getElementById('tex-section-rgba').style.display = 'none';
   const bp1 = document.getElementById('tex-bake-prisma');
   const bp2 = document.getElementById('tex-bake-blender');
   const bp3 = document.getElementById('tex-bake-studio');
@@ -8641,6 +8775,7 @@ async function generateTexMaps() {
   document.getElementById('tex-section-maps').style.display = 'block';
   document.getElementById('tex-section-download').style.display = 'block';
   document.getElementById('tex-section-upscale').style.display = 'block';
+  document.getElementById('tex-section-rgba').style.display = 'block';
 
   // Auto-upscale if enabled
   const upscaleOpts = window.texUpscale ? window.texUpscale.getOpts() : null;
@@ -8800,7 +8935,7 @@ function updateTexMapBadges(upscaledKeys) {
 }
 
 // Update applyTexUpscale to work with new UI
-function applyTexUpscale() {
+async function applyTexUpscale() {
   if (!window.texCanvas) {
     setTexStatus('Generate maps first', 'error');
     return Promise.reject(new Error('No texture loaded'));
@@ -8873,13 +9008,36 @@ function applyTexUpscale() {
     setTexStatus('⚠ ' + size.reason, 'warning');
   }
 
-  // Cap at 8192 on long side
-  const MAX_LONG = 8192;
-  if(dstW > MAX_LONG || dstH > MAX_LONG){
-    const scale = Math.min(MAX_LONG / dstW, MAX_LONG / dstH);
+  // Cap at safe output dimension to prevent OOM
+  if(dstW > MAX_SAFE_OUTPUT_DIM || dstH > MAX_SAFE_OUTPUT_DIM){
+    const scale = Math.min(MAX_SAFE_OUTPUT_DIM / dstW, MAX_SAFE_OUTPUT_DIM / dstH);
     dstW = Math.round(dstW * scale);
     dstH = Math.round(dstH * scale);
-    setTexStatus('⚠ Output capped at 8192px long side', 'warning');
+    setTexStatus('⚠ Output capped at ' + MAX_SAFE_OUTPUT_DIM + 'px long side for stability', 'warning');
+  }
+
+  // Also cap total output pixels if too large
+  if(dstW * dstH > MAX_SAFE_OUTPUT_PIXELS){
+    const scale = Math.sqrt(MAX_SAFE_OUTPUT_PIXELS / (dstW * dstH));
+    dstW = Math.round(dstW * scale);
+    dstH = Math.round(dstH * scale);
+    setTexStatus('⚠ Output capped at ' + (MAX_SAFE_OUTPUT_PIXELS/1000000).toFixed(1) + 'MP for stability', 'warning');
+  }
+
+  // Warn about slow combinations for ALL MAPS
+  const isAllMaps = targetMaps === 'all' || targetMaps === 'ALL';
+  const scaleFactor = Math.max(dstW / srcW, dstH / srcH);
+  const cpuOnlyKernels = ['cas', 'rcas', 'unsharp', 'bilateral', 'guided', 'fsr1', 'nis', 'ravu', 'xbrz2x', 'xbrz3x', 'xbrz4x', 'scalepx2x', 'scalepx3x'];
+  const isCpuOnly = cpuOnlyKernels.some(k => filter.includes(k) || (filter2 && filter2.includes(k)));
+  const isHeavyFilter = filter.includes('ewa-lanczos') || filter.includes('ewa-spline64') || filter.includes('spline64') || filter.includes('blackmanharris') || filter.includes('kaiser');
+  const mapCount = canvasIds.length;
+
+  if (isAllMaps && mapCount > 4 && scaleFactor >= 2 && (isCpuOnly || isHeavyFilter)) {
+    const warningMsg = `⚠ ${mapCount} maps at ${scaleFactor}x with ${filter}${filter2 ? ' + ' + filter2 : ''} may take a while. Consider lower scale or faster filter.`;
+    setTexStatus(warningMsg, 'warning');
+    console.warn('[applyTexUpscale] Slow combination warning:', warningMsg);
+    // Small delay to let user read the warning
+    await new Promise(r => setTimeout(r, 1500));
   }
 
   // Upscale selected maps - return the promise so callers can await it

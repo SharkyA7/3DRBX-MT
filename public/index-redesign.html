@@ -1,0 +1,2702 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Texture Map Generator — 3DRBXMT Redesign</title>
+<meta name="description" content="AI-powered texture map generator with upscaling. Generate PBR maps from a single texture.">
+<link rel="icon" href="/icons/favicon.png">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+:root {
+  /* Dark theme (default) */
+  --bg: #0a0f14;
+  --bg-elevated: #111820;
+  --bg-card: #151d28;
+  --bg-hover: #1c2633;
+  --border: #2a3644;
+  --border-bright: #3a4a5c;
+  --fg: #e8edf2;
+  --fg-muted: #8b98a5;
+  --fg-subtle: #5c6a78;
+  --accent: #00d4aa;
+  --accent-hover: #00e8bb;
+  --accent-dim: rgba(0, 212, 170, 0.15);
+  --accent-glow: rgba(0, 212, 170, 0.4);
+  --blue: #3b82f6;
+  --blue-dim: rgba(59, 130, 246, 0.15);
+  --amber: #f59e0b;
+  --amber-dim: rgba(245, 158, 11, 0.15);
+  --red: #ef4444;
+  --red-dim: rgba(239, 68, 68, 0.15);
+  --purple: #a855f7;
+  --purple-dim: rgba(168, 85, 247, 0.15);
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --shadow-sm: 0 2px 8px rgba(0,0,0,0.3);
+  --shadow-md: 0 8px 24px rgba(0,0,0,0.4);
+  --shadow-lg: 0 16px 48px rgba(0,0,0,0.5);
+  --transition: 160ms cubic-bezier(0.2, 0, 0, 1);
+  --font-ui: 'Space Grotesk', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+}
+
+/* Light theme */
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #f8fafc;
+    --bg-elevated: #ffffff;
+    --bg-card: #f1f5f9;
+    --bg-hover: #e2e8f0;
+    --border: #cbd5e1;
+    --border-bright: #94a3b8;
+    --fg: #0f172a;
+    --fg-muted: #475569;
+    --fg-subtle: #94a3b8;
+    --accent: #059669;
+    --accent-hover: #047857;
+    --accent-dim: rgba(5, 150, 105, 0.12);
+    --accent-glow: rgba(5, 150, 105, 0.3);
+    --blue: #2563eb;
+    --blue-dim: rgba(37, 99, 235, 0.12);
+    --amber: #d97706;
+    --amber-dim: rgba(217, 119, 6, 0.12);
+    --red: #dc2626;
+    --red-dim: rgba(220, 38, 38, 0.12);
+    --purple: #9333ea;
+    --purple-dim: rgba(147, 51, 234, 0.12);
+    --shadow-sm: 0 2px 8px rgba(0,0,0,0.08);
+    --shadow-md: 0 8px 24px rgba(0,0,0,0.1);
+    --shadow-lg: 0 16px 48px rgba(0,0,0,0.12);
+  }
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { width: 100%; overflow-x: hidden; }
+body {
+  font-family: var(--font-ui);
+  background: var(--bg);
+  color: var(--fg);
+  min-height: 100vh;
+  line-height: 1.6;
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Layout */
+.app-shell {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  min-height: 100vh;
+}
+
+/* Top Bar */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 20px;
+  background: rgba(10, 15, 20, 0.85);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+}
+
+@media (prefers-color-scheme: light) {
+  .topbar { background: rgba(248, 250, 252, 0.85); }
+}
+
+.topbar-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
+  letter-spacing: 0.5px;
+}
+
+.topbar-brand::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--accent);
+  box-shadow: 0 0 12px var(--accent-glow);
+  animation: pulse 2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.6; transform: scale(0.9); }
+}
+
+.topbar-nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.topbar-link {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--fg-muted);
+  text-decoration: none;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: transparent;
+  cursor: pointer;
+  transition: all var(--transition);
+  white-space: nowrap;
+}
+
+.topbar-link:hover {
+  color: var(--fg);
+  background: var(--bg-hover);
+  border-color: var(--border);
+}
+
+.topbar-link.primary {
+  background: var(--accent);
+  color: var(--bg);
+  border-color: var(--accent);
+  font-weight: 600;
+}
+
+.topbar-link.primary:hover {
+  background: var(--accent-hover);
+  box-shadow: 0 0 20px var(--accent-glow);
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.theme-toggle {
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  color: var(--fg-muted);
+  cursor: pointer;
+  transition: all var(--transition);
+}
+
+.theme-toggle:hover {
+  background: var(--bg-hover);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* Main Content */
+.main-content {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 24px;
+  padding: 24px 20px;
+  max-width: 1400px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+@media (min-width: 1024px) {
+  .main-content {
+    grid-template-columns: 360px 1fr;
+    align-items: start;
+  }
+}
+
+/* Cards */
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  transition: border-color var(--transition), box-shadow var(--transition);
+}
+
+.card:hover {
+  border-color: var(--border-bright);
+}
+
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-elevated);
+}
+
+.card-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fg);
+}
+
+.card-title .icon {
+  font-size: 16px;
+}
+
+.card-title .badge {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 100px;
+  background: var(--accent-dim);
+  color: var(--accent);
+}
+
+.card-content {
+  padding: 16px;
+  display: grid;
+  gap: 14px;
+}
+
+/* Section Toggle */
+.section-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--fg-muted);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  gap: 8px;
+}
+
+.section-toggle:hover { color: var(--accent); }
+.section-toggle .chevron {
+  font-size: 12px;
+  transition: transform var(--transition);
+  flex-shrink: 0;
+}
+
+.section.collapsed .section-toggle .chevron {
+  transform: rotate(-90deg);
+}
+
+.section.collapsed .section-content {
+  display: none;
+}
+
+/* Upload Zone */
+.upload-zone {
+  position: relative;
+  border: 2px dashed var(--border);
+  border-radius: var(--radius-md);
+  padding: 32px 20px;
+  text-align: center;
+  cursor: pointer;
+  transition: all var(--transition);
+  background: var(--bg);
+}
+
+.upload-zone:hover,
+.upload-zone.drag-active {
+  border-color: var(--accent);
+  background: var(--accent-dim);
+}
+
+.upload-zone.has-file {
+  border-style: solid;
+  border-color: var(--accent);
+  background: var(--accent-dim);
+}
+
+.upload-icon {
+  font-size: 36px;
+  margin-bottom: 12px;
+  opacity: 0.7;
+}
+
+.upload-text {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--fg);
+  margin-bottom: 4px;
+}
+
+.upload-hint {
+  font-size: 12px;
+  color: var(--fg-subtle);
+}
+
+.file-info {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 10px 12px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+}
+
+.file-name {
+  color: var(--fg);
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.file-size { color: var(--fg-subtle); }
+
+.file-clear {
+  background: none;
+  border: none;
+  color: var(--fg-subtle);
+  cursor: pointer;
+  padding: 4px;
+  font-size: 14px;
+  border-radius: var(--radius-sm);
+  transition: all var(--transition);
+}
+
+.file-clear:hover { color: var(--red); background: var(--red-dim); }
+
+/* Source Preview */
+.source-preview {
+  position: relative;
+  background: #080c10;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  min-height: 200px;
+}
+
+.source-canvas {
+  width: 100%;
+  display: block;
+  background: #080c10;
+}
+
+.source-placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: var(--fg-subtle);
+  font-size: 13px;
+  padding: 20px;
+  text-align: center;
+}
+
+.source-placeholder .icon { font-size: 32px; opacity: 0.4; }
+
+.source-info {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  padding: 12px;
+  border-top: 1px solid var(--border);
+  font-size: 11px;
+  background: var(--bg-elevated);
+}
+
+.source-info-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.source-info-label { color: var(--fg-subtle); }
+.source-info-value { color: var(--fg); font-weight: 500; font-family: var(--font-mono); }
+
+/* Generate Maps */
+.gen-mode-select {
+  width: 100%;
+}
+
+.select-wrapper {
+  position: relative;
+}
+
+.select-wrapper select {
+  width: 100%;
+  appearance: none;
+  padding: 10px 36px 10px 12px;
+  font-family: var(--font-ui);
+  font-size: 13px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--fg);
+  cursor: pointer;
+  transition: all var(--transition);
+}
+
+.select-wrapper select:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-dim);
+}
+
+.select-wrapper::after {
+  content: '▼';
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 8px;
+  color: var(--fg-subtle);
+  pointer-events: none;
+}
+
+/* Buttons */
+.btn-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 16px;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 600;
+  border: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all var(--transition);
+  white-space: nowrap;
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--accent), #00b894);
+  color: var(--bg);
+}
+
+.btn-primary:hover:not(:disabled) {
+  filter: brightness(1.08);
+  box-shadow: 0 0 24px var(--accent-glow);
+}
+
+.btn-secondary {
+  background: var(--bg);
+  color: var(--fg);
+  border: 1px solid var(--border);
+}
+
+.btn-secondary:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--bg-hover);
+}
+
+.btn-danger {
+  background: linear-gradient(135deg, var(--red), #c0392b);
+  color: white;
+}
+
+.btn-danger:hover:not(:disabled) {
+  filter: brightness(1.1);
+  box-shadow: 0 0 20px rgba(239, 68, 68, 0.3);
+}
+
+.btn-success {
+  background: linear-gradient(135deg, var(--accent), #00b894);
+  color: var(--bg);
+}
+
+.btn-success:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.btn-purple {
+  background: linear-gradient(135deg, var(--purple), #7e22ce);
+  color: white;
+}
+
+.btn-amber {
+  background: linear-gradient(135deg, var(--amber), #d97706);
+  color: white;
+}
+
+.btn-blue {
+  background: linear-gradient(135deg, var(--blue), #1d4ed8);
+  color: white;
+}
+
+.btn-sm {
+  padding: 8px 12px;
+  font-size: 11px;
+}
+
+.btn-icon { font-size: 14px; }
+
+/* Status Bar */
+.status-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  color: var(--fg-muted);
+  min-height: 40px;
+}
+
+.status-bar .spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.status-text { flex: 1; }
+
+/* Grid for Maps */
+.maps-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 10px;
+}
+
+@media (max-width: 1100px) { .maps-grid { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 700px) { .maps-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 480px) { .maps-grid { grid-template-columns: 1fr; } }
+
+.map-card {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  cursor: pointer;
+  transition: all var(--transition);
+  position: relative;
+}
+
+.map-card:hover {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.map-card.selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent), var(--shadow-md);
+}
+
+.map-card.generating { opacity: 0.5; pointer-events: none; }
+
+.map-canvas-wrap {
+  position: relative;
+  background: #080c10;
+  overflow: hidden;
+  aspect-ratio: 1;
+}
+
+.map-canvas { width: 100%; height: 100%; display: block; }
+
+.map-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(8, 12, 16, 0.85);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity var(--transition);
+}
+
+.map-card:hover .map-overlay { opacity: 1; }
+
+.map-overlay span {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--accent);
+  padding: 4px 10px;
+  background: rgba(0, 0, 0, 0.7);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--accent);
+}
+
+.map-label {
+  padding: 8px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--fg);
+  text-align: center;
+  background: var(--bg-elevated);
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.map-badge {
+  font-size: 9px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 100px;
+}
+
+.map-badge.upscaled { background: var(--accent-dim); color: var(--accent); }
+.map-badge.pending { background: var(--amber-dim); color: var(--amber); }
+
+/* Preview Panel (Right Side) */
+.preview-panel {
+  position: sticky;
+  top: 24px;
+  display: grid;
+  gap: 16px;
+}
+
+.preview-hero {
+  background: #080c10;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.preview-canvas {
+  width: 100%;
+  display: block;
+  background: #080c10;
+}
+
+.preview-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 300px;
+  color: var(--fg-subtle);
+  font-size: 13px;
+  text-align: center;
+  padding: 40px 20px;
+  gap: 12px;
+}
+
+.preview-placeholder .icon { font-size: 48px; opacity: 0.3; }
+
+.preview-info {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  padding: 12px;
+  border-top: 1px solid var(--border);
+  font-size: 11px;
+  background: var(--bg-elevated);
+}
+
+.preview-info-row {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.preview-info-label { color: var(--fg-subtle); font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; }
+.preview-info-value { color: var(--fg); font-weight: 500; font-family: var(--font-mono); }
+
+/* Upscale Section */
+.upscale-section { display: none; }
+.upscale-section.visible { display: block; animation: fadeIn 200ms ease; }
+
+@keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+.field {
+  display: grid;
+  gap: 6px;
+}
+
+.field label {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--fg-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.field input,
+.field select {
+  width: 100%;
+  padding: 10px 12px;
+  font-family: var(--font-ui);
+  font-size: 13px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--fg);
+  transition: all var(--transition);
+}
+
+.field input:focus,
+.field select:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-dim);
+}
+
+.field input::placeholder { color: var(--fg-subtle); }
+
+/* Toggle Row */
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+}
+
+.toggle-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--fg);
+  flex: 1;
+}
+
+.toggle-label input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+  flex-shrink: 0;
+}
+
+/* Advanced Toggle */
+.advanced-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 0;
+  margin-top: 4px;
+  border-top: 1px solid var(--border);
+  cursor: pointer;
+  color: var(--fg-muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.advanced-toggle:hover { color: var(--accent); }
+.advanced-toggle .chevron { font-size: 11px; transition: transform var(--transition); }
+.advanced-toggle.open .chevron { transform: rotate(180deg); }
+
+.advanced-content {
+  display: none;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  animation: slideDown 200ms ease;
+}
+
+.advanced-content.open { display: block; }
+
+@keyframes slideDown {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Filter Select with Optgroups */
+.filter-select {
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.filter-select optgroup {
+  font-weight: 600;
+  color: var(--fg-muted);
+  font-size: 11px;
+  padding: 4px 0;
+}
+
+.filter-select option { padding: 8px 12px; }
+
+/* Chain Filter Row */
+.chain-row { display: none; }
+.chain-row.visible { display: block; }
+
+/* Divider */
+.divider {
+  height: 1px;
+  background: var(--border);
+  margin: 4px 0;
+}
+
+/* Bake Section */
+.bake-section {
+  margin-top: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.bake-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.bake-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--purple);
+  letter-spacing: 0.5px;
+}
+
+.bake-desc {
+  font-size: 11px;
+  color: var(--fg-subtle);
+  line-height: 1.6;
+  margin-bottom: 10px;
+}
+
+.bake-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+@media (max-width: 700px) { .bake-grid { grid-template-columns: repeat(2, 1fr); } }
+
+.bake-item {
+  background: var(--purple-dim);
+  border: 1px solid rgba(168, 85, 247, 0.3);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.bake-label {
+  padding: 6px 8px;
+  font-size: 10px;
+  color: var(--fg-muted);
+  background: rgba(168, 85, 247, 0.2);
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+.bake-canvas { width: 100%; aspect-ratio: 1; display: block; background: #080c10; }
+
+/* RGBA Export */
+.rgba-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-top: 8px;
+}
+
+@media (max-width: 600px) { .rgba-row { grid-template-columns: repeat(2, 1fr); } }
+
+.rgba-channel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.rgba-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.rgba-channel select {
+  width: 100%;
+  padding: 8px 10px;
+  font-size: 12px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--fg);
+}
+
+.rgba-preview {
+  width: 100%;
+  border-radius: var(--radius-sm);
+  margin-top: 12px;
+  display: none;
+  background: #080c10;
+  border: 1px solid var(--border);
+}
+
+/* Download Section */
+.download-btns {
+  display: grid;
+  gap: 8px;
+}
+
+/* Footer */
+.footer {
+  padding: 20px;
+  text-align: center;
+  font-size: 11px;
+  color: var(--fg-subtle);
+  border-top: 1px solid var(--border);
+  background: var(--bg-elevated);
+  letter-spacing: 0.5px;
+}
+
+/* Toast Notifications */
+.toast-container {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+  animation: slideIn 300ms cubic-bezier(0.2, 0, 0, 1);
+  min-width: 280px;
+  max-width: 400px;
+}
+
+.toast.success { border-color: var(--accent); }
+.toast.error { border-color: var(--red); }
+.toast.warning { border-color: var(--amber); }
+.toast.info { border-color: var(--blue); }
+
+@keyframes slideIn {
+  from { opacity: 0; transform: translateX(100%); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+.toast-icon { font-size: 16px; flex-shrink: 0; }
+.toast.success .toast-icon { color: var(--accent); }
+.toast.error .toast-icon { color: var(--red); }
+.toast.warning .toast-icon { color: var(--amber); }
+.toast.info .toast-icon { color: var(--blue); }
+
+.toast-message { flex: 1; font-size: 13px; color: var(--fg); line-height: 1.4; }
+.toast-close {
+  background: none;
+  border: none;
+  color: var(--fg-subtle);
+  cursor: pointer;
+  padding: 4px;
+  font-size: 16px;
+  line-height: 1;
+  transition: color var(--transition);
+}
+.toast-close:hover { color: var(--fg); }
+
+/* Modal */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(8px);
+}
+
+.modal-overlay.open { display: flex; }
+
+.modal {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  max-width: 520px;
+  width: 100%;
+  max-height: 85vh;
+  overflow: hidden;
+  box-shadow: var(--shadow-lg);
+  animation: modalIn 200ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+@keyframes modalIn {
+  from { opacity: 0; transform: scale(0.96) translateY(8px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+.modal-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--fg);
+}
+
+.modal-close {
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--fg-muted);
+  cursor: pointer;
+  transition: all var(--transition);
+}
+
+.modal-close:hover { border-color: var(--accent); color: var(--accent); }
+
+.modal-body { padding: 20px; max-height: 60vh; overflow-y: auto; }
+.modal-footer { display: flex; gap: 10px; padding: 16px 20px; border-top: 1px solid var(--border); justify-content: flex-end; }
+
+/* Custom Scrollbar */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: var(--border-bright); }
+::-webkit-scrollbar-corner { background: var(--bg); }
+
+/* Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Focus Visible */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Loading State - Redesigned */
+.loading-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 5000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg);
+  transition: opacity 400ms ease;
+}
+
+.loading-overlay.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.loading-overlay.hidden .loading-container {
+  opacity: 0;
+  transform: scale(0.95) translateY(10px);
+}
+
+.loading-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 32px;
+  padding: 48px;
+  background: linear-gradient(135deg, var(--bg-card) 0%, var(--bg-elevated) 100%);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg), 0 0 0 1px rgba(0, 212, 170, 0.08) inset;
+  max-width: 720px;
+  width: 90%;
+  transition: opacity 300ms ease, transform 300ms cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  opacity: 1;
+  transform: scale(1) translateY(0);
+}
+
+.loading-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+}
+
+.loading-spinner-wrapper {
+  position: relative;
+  width: 72px;
+  height: 72px;
+}
+
+.loading-spinner-ring {
+  position: absolute;
+  inset: 0;
+  border: 3px solid transparent;
+  border-top-color: var(--accent);
+  border-right-color: var(--blue);
+  border-radius: 50%;
+  animation: spin 1.2s linear infinite;
+}
+
+.loading-spinner-ring:nth-child(2) {
+  inset: 12px;
+  border-top-color: var(--purple);
+  border-right-color: var(--amber);
+  animation-direction: reverse;
+  animation-duration: 1.8s;
+}
+
+.loading-spinner-core {
+  position: absolute;
+  inset: 24px;
+  background: radial-gradient(circle at center, var(--accent-dim) 0%, transparent 70%);
+  border-radius: 50%;
+  animation: pulse 2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 0.6; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.05); }
+}
+
+.loading-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.loading-brand::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--accent);
+  box-shadow: 0 0 12px var(--accent-glow);
+  animation: pulse 2s ease-in-out infinite;
+}
+
+.loading-title {
+  font-family: var(--font-ui);
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--fg);
+  margin: 0;
+}
+
+/* Loading Progress Section */
+.loading-progress-section {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.loading-progress-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--fg-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.loading-progress-percent {
+  color: var(--accent);
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.loading-progress-track {
+  width: 100%;
+  height: 6px;
+  background: var(--border);
+  border-radius: 100px;
+  overflow: hidden;
+  position: relative;
+}
+
+.loading-progress-bar {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--accent), var(--blue), var(--purple));
+  background-size: 200% 100%;
+  border-radius: 100px;
+  transition: width 400ms cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  animation: gradient-shift 2s linear infinite;
+}
+
+@keyframes gradient-shift {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 200% 50%; }
+}
+
+.loading-progress-info {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--fg-subtle);
+  text-align: left;
+  min-height: 18px;
+  transition: opacity 200ms ease;
+}
+
+/* ===== RADIAL PROGRESS LOADING ===== */
+.loading-radial {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 40px;
+  width: 100%;
+  max-width: 640px;
+}
+
+.loading-radial-center {
+  position: relative;
+  width: 260px;
+  height: 260px;
+}
+
+.loading-radial-svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.loading-radial-track {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 10;
+}
+
+.loading-radial-progress {
+  fill: none;
+  stroke: url(#radial-gradient);
+  stroke-width: 10;
+  stroke-linecap: round;
+  stroke-dasharray: 785.4;
+  stroke-dashoffset: 785.4;
+  transition: stroke-dashoffset 600ms cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  filter: drop-shadow(0 0 12px var(--accent-glow));
+}
+
+.loading-radial-inner {
+  position: absolute;
+  inset: 36px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.loading-radial-percent {
+  font-family: var(--font-mono);
+  font-size: 48px;
+  font-weight: 700;
+  color: var(--fg);
+  line-height: 1;
+}
+
+.loading-radial-label {
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--fg-muted);
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+}
+
+.loading-radial-stages {
+  display: flex;
+  gap: 16px;
+  width: 100%;
+  max-width: 600px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 8px;
+}
+
+.loading-radial-stage {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 18px 22px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  transition: all 300ms cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  position: relative;
+  overflow: hidden;
+  flex: 0 0 calc(25% - 12px);
+  min-width: 200px;
+  scroll-snap-align: start;
+}
+
+.loading-radial-stage::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: var(--border);
+  transition: background 300ms ease, opacity 300ms ease;
+}
+
+.loading-radial-stage.active::before {
+  background: var(--stage-color);
+  box-shadow: 0 0 16px var(--stage-color);
+}
+
+.loading-radial-stage.complete::before {
+  background: var(--accent);
+}
+
+.loading-radial-stage.complete {
+  border-color: var(--accent-dim);
+  background: var(--accent-dim);
+}
+
+.loading-radial-stage-icon {
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-card);
+  border: 2px solid var(--border);
+  border-radius: 50%;
+  font-size: 18px;
+  color: var(--fg-muted);
+  transition: all 300ms ease;
+  flex-shrink: 0;
+}
+
+.loading-radial-stage.active .loading-radial-stage-icon {
+  border-color: var(--stage-color);
+  color: var(--stage-color);
+  box-shadow: 0 0 24px var(--stage-color);
+  animation: radial-pulse 1.5s ease-in-out infinite;
+}
+
+.loading-radial-stage.complete .loading-radial-stage-icon {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--bg);
+}
+
+@keyframes radial-pulse {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 24px var(--stage-color); }
+  50% { transform: scale(1.05); box-shadow: 0 0 36px var(--stage-color); }
+}
+
+.loading-radial-stage-content {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
+}
+
+.loading-radial-stage-label {
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fg-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  transition: color 300ms ease;
+  white-space: nowrap;
+}
+
+.loading-radial-stage.active .loading-radial-stage-label {
+  color: var(--stage-color);
+}
+
+.loading-radial-stage.complete .loading-radial-stage-label {
+  color: var(--accent);
+}
+
+.loading-radial-stage-info {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--fg-subtle);
+  transition: opacity 200ms ease;
+}
+
+.loading-radial-stage.active .loading-radial-stage-info,
+.loading-radial-stage.complete .loading-radial-stage-info {
+  color: var(--fg-muted);
+}
+
+.loading-radial-stage-status {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--fg-subtle);
+  opacity: 0;
+  transition: all 300ms ease;
+  text-align: right;
+  min-width: 50px;
+}
+
+.loading-radial-stage.active .loading-radial-stage-status,
+.loading-radial-stage.complete .loading-radial-stage-status {
+  opacity: 1;
+  color: var(--stage-color);
+}
+
+.loading-radial-stage.complete .loading-radial-stage-status {
+  color: var(--accent);
+}
+
+/* Progress bar at bottom */
+.loading-radial-bottom-bar {
+  width: 100%;
+  max-width: 600px;
+  margin-top: 10px;
+}
+
+.loading-radial-bottom-track {
+  height: 5px;
+  background: var(--border);
+  border-radius: 100px;
+  overflow: hidden;
+}
+
+.loading-radial-bottom-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--accent), var(--blue), var(--purple), var(--amber));
+  background-size: 300% 100%;
+  border-radius: 100px;
+  transition: width 600ms cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  animation: radial-gradient-shift 3s linear infinite;
+}
+
+@keyframes radial-gradient-shift {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 300% 50%; }
+}
+
+.loading-radial-info {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--fg-subtle);
+  text-align: center;
+  margin-top: 10px;
+  min-height: 18px;
+  transition: opacity 200ms ease;
+}
+
+/* Responsive */
+@media (max-width: 480px) {
+  .loading-radial-center { width: 200px; height: 200px; }
+  .loading-radial-inner { inset: 28px; }
+  .loading-radial-percent { font-size: 36px; }
+  .loading-radial-stage { padding: 14px 16px; gap: 12px; min-width: 160px; }
+  .loading-radial-stage-icon { width: 36px; height: 36px; font-size: 14px; }
+  .loading-radial-label { font-size: 11px; }
+  .loading-radial-bottom-track { height: 4px; }
+}
+
+@media (max-width: 768px) and (min-width: 481px) {
+  .loading-radial-stage { min-width: 180px; }
+}
+
+/* Responsive: Stack preview below on mobile */
+@media (max-width: 1023px) {
+  .preview-panel { position: static; }
+}
+</style>
+</head>
+<body>
+<div class="loading-overlay fixed inset-0 z-[5000] flex items-center justify-center bg-[var(--bg)]" id="loading-overlay">
+  <div class="loading-container w-full max-w-xs mx-4 p-8 bg-gradient-to-br from-[var(--bg-card)] to-[var(--bg-elevated)] border border-[var(--border)] rounded-xl shadow-[0_16px_48px_rgba(0,0,0,0.5)] relative overflow-hidden">
+    <!-- Header with Brand -->
+    <div class="loading-header flex flex-col items-center text-center gap-3">
+      <div class="loading-brand flex items-center gap-2 font-[var(--font-mono)] text-sm font-semibold text-[var(--accent)] uppercase tracking-wide">Texture Map Generator</div>
+      <h2 class="loading-title font-[var(--font-ui)] text-xl font-semibold text-[var(--fg)]" id="loading-title">Initializing</h2>
+    </div>
+
+    <!-- Radial Progress Center -->
+    <div class="loading-radial">
+      <div class="loading-radial-center" id="radial-center">
+        <svg class="loading-radial-svg" viewBox="0 0 260 260">
+          <defs>
+            <linearGradient id="radial-gradient" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="var(--accent)"></stop>
+              <stop offset="33%" stop-color="var(--blue)"></stop>
+              <stop offset="66%" stop-color="var(--purple)"></stop>
+              <stop offset="100%" stop-color="var(--amber)"></stop>
+            </linearGradient>
+          </defs>
+          <circle class="loading-radial-track" cx="130" cy="130" r="120"></circle>
+          <circle class="loading-radial-progress" cx="130" cy="130" r="120" id="radial-progress"></circle>
+        </svg>
+        <div class="loading-radial-inner">
+          <span class="loading-radial-percent" id="radial-percent">0%</span>
+          <span class="loading-radial-label" id="radial-stage-label">Assets</span>
+        </div>
+      </div>
+
+      <!-- Stage Indicators -->
+      <div class="loading-radial-stages" id="radial-stages">
+        <!-- Stage 1: Assets (Top-Left) -->
+        <div class="loading-radial-stage" style="--stage-color: var(--accent);" data-stage="assets" data-index="1">
+          <div class="loading-radial-stage-icon">📦</div>
+          <div class="loading-radial-stage-content">
+            <span class="loading-radial-stage-label">Assets</span>
+            <span class="loading-radial-stage-info" id="radial-info-assets">Loading fonts, styles & modules...</span>
+          </div>
+          <span class="loading-radial-stage-status" id="radial-status-assets">0%</span>
+        </div>
+
+        <!-- Stage 2: WebGL (Top-Right) -->
+        <div class="loading-radial-stage" style="--stage-color: var(--blue);" data-stage="webgl" data-index="2">
+          <div class="loading-radial-stage-icon">🌐</div>
+          <div class="loading-radial-stage-content">
+            <span class="loading-radial-stage-label">WebGL</span>
+            <span class="loading-radial-stage-info" id="radial-info-webgl">Initializing WebGL context & shaders...</span>
+          </div>
+          <span class="loading-radial-stage-status" id="radial-status-webgl">0%</span>
+        </div>
+
+        <!-- Stage 3: Upscaler (Bottom-Left) -->
+        <div class="loading-radial-stage" style="--stage-color: var(--purple);" data-stage="upscaler" data-index="3">
+          <div class="loading-radial-stage-icon">🔍</div>
+          <div class="loading-radial-stage-content">
+            <span class="loading-radial-stage-label">Upscaler</span>
+            <span class="loading-radial-stage-info" id="radial-info-upscaler">Loading GPU upscaler (WebGPU/WebGL)...</span>
+          </div>
+          <span class="loading-radial-stage-status" id="radial-status-upscaler">0%</span>
+        </div>
+
+        <!-- Stage 4: Ready (Bottom-Right) -->
+        <div class="loading-radial-stage" style="--stage-color: var(--amber);" data-stage="ready" data-index="4">
+          <div class="loading-radial-stage-icon">✓</div>
+          <div class="loading-radial-stage-content">
+            <span class="loading-radial-stage-label">Ready</span>
+            <span class="loading-radial-stage-info" id="radial-info-ready">All systems operational!</span>
+          </div>
+          <span class="loading-radial-stage-status" id="radial-status-ready">0%</span>
+        </div>
+      </div>
+
+      <!-- Bottom Progress Bar -->
+      <div class="loading-radial-bottom-bar">
+        <div class="loading-radial-bottom-track">
+          <div class="loading-radial-bottom-fill" id="radial-bottom-fill"></div>
+        </div>
+        <div class="loading-radial-info" id="radial-bottom-info">Loading core modules...</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="app-shell">
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="topbar-brand">3DRBXMT</div>
+    <nav class="topbar-nav">
+      <a href="index.html" class="topbar-link">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+        <span>Home</span>
+      </a>
+      <a href="uv-checker.html" class="topbar-link">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+        <span>UV Editor</span>
+      </a>
+    </nav>
+    <div class="topbar-actions">
+      <button class="theme-toggle" id="theme-toggle" aria-label="Toggle theme" title="Toggle theme">
+        <svg class="icon-sun" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+        <svg class="icon-moon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="main-content">
+    <!-- LEFT: Controls Panel -->
+    <aside class="controls-panel" id="controls-panel">
+      <!-- 1. UPLOAD SECTION -->
+      <section class="card section" id="section-upload">
+        <header class="card-header">
+          <h2 class="card-title">
+            <span class="icon">📁</span>
+            <span data-t-id="UPLOAD TEXTURE" data-t-en="UPLOAD TEXTURE">UPLOAD TEXTURE</span>
+          </h2>
+        </header>
+        <div class="card-content section-content" id="upload-content">
+          <input type="file" id="tex-input" accept="image/*" style="display:none" onchange="loadTexture(event)">
+
+          <!-- Hidden canvases for map generation -->
+          <canvas id="canvas-albedo" style="display:none"></canvas>
+          <canvas id="canvas-normal" style="display:none"></canvas>
+          <canvas id="canvas-roughness" style="display:none"></canvas>
+          <canvas id="canvas-ao" style="display:none"></canvas>
+          <canvas id="canvas-emissive" style="display:none"></canvas>
+          <canvas id="canvas-curvature" style="display:none"></canvas>
+          <canvas id="canvas-specular" style="display:none"></canvas>
+          <canvas id="canvas-bump" style="display:none"></canvas>
+          <canvas id="canvas-metallic" style="display:none"></canvas>
+          <canvas id="canvas-alpha" style="display:none"></canvas>
+
+          <div class="upload-zone" id="upload-zone" onclick="document.getElementById('tex-input').click()" ondragenter="onDragEnter(event)" ondragover="onDragOver(event)" ondragleave="onDragLeave(event)" ondrop="onDrop(event)">
+            <div class="upload-icon">📤</div>
+            <div class="upload-text" data-t-id="Drag & drop or click to upload" data-t-en="Drag & drop or click to upload">Drag & drop or click to upload</div>
+            <div class="upload-hint" data-t-id="PNG, JPG, WebP up to 4096x4096" data-t-en="PNG, JPG, WebP up to 4096x4096">PNG, JPG, WebP up to 4096×4096</div>
+            <div class="file-info" id="file-info" style="display:none">
+              <span class="file-name" id="file-name"></span>
+              <span class="file-size" id="file-size"></span>
+              <button class="file-clear" onclick="event.stopPropagation(); clearTexture()" aria-label="Clear texture">✕</button>
+            </div>
+          </div>
+
+          <div class="field gen-mode-select">
+            <label><span data-t-id="Generate Maps" data-t-en="Generate Maps">Generate Maps</span></label>
+            <div class="select-wrapper">
+              <select id="tex-gen-mode">
+                <option value="all" data-t-id="All Maps (10)" data-t-en="All Maps (10)">All Maps (10)</option>
+                <option value="pbr" data-t-id="PBR Set (5 maps)" data-t-en="PBR Set (5 maps)">PBR Set (5 maps)</option>
+                <option value="basic" data-t-id="Basic (3 maps)" data-t-en="Basic (3 maps)">Basic (3 maps)</option>
+                <option value="custom" data-t-id="Custom Selection" data-t-en="Custom Selection">Custom Selection</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn btn-primary" id="btn-generate" onclick="generateTexMaps()" disabled style="grid-column: 1 / -1;">
+              <span class="btn-icon">⚙</span>
+              <span data-t-id="GENERATE MAPS" data-t-en="GENERATE MAPS">GENERATE MAPS</span>
+            </button>
+          </div>
+
+          <div class="status-bar" id="main-status" style="display:none">
+            <span class="status-text" id="main-status-text"></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. MAPS GRID SECTION -->
+      <section class="card section" id="section-maps" style="display:none">
+        <header class="card-header">
+          <h2 class="card-title">
+            <span class="icon">🗂️</span>
+            <span data-t-id="GENERATED MAPS" data-t-en="GENERATED MAPS">GENERATED MAPS</span>
+            <span class="badge" id="maps-count">0/10</span>
+          </h2>
+          <button class="section-toggle" onclick="toggleSection('maps')" aria-expanded="true">
+            <span data-t-id="Maps" data-t-en="Maps">Maps</span>
+            <span class="chevron">▼</span>
+          </button>
+        </header>
+        <div class="card-content section-content" id="maps-content">
+          <div class="maps-grid" id="maps-grid"></div>
+        </div>
+      </section>
+
+      <!-- 3. UPSCALE SECTION -->
+      <section class="card section upscale-section" id="section-upscale">
+        <header class="card-header">
+          <h2 class="card-title">
+            <span class="icon">🔍</span>
+            <span data-t-id="UPSCALE" data-t-en="UPSCALE">UPSCALE</span>
+            <span class="badge" style="background:var(--blue-dim);color:var(--blue)"><span data-t-id="OPTIONAL" data-t-en="OPTIONAL">OPTIONAL</span></span>
+          </h2>
+          <button class="section-toggle" onclick="toggleSection('upscale')" aria-expanded="true">
+            <span data-t-id="Upscale" data-t-en="Upscale">Upscale</span>
+            <span class="chevron">▼</span>
+          </button>
+        </header>
+        <div class="card-content section-content" id="upscale-content">
+          <!-- Simple Mode -->
+          <div class="field">
+            <label><span data-t-id="Simple Mode" data-t-en="Simple Mode">Simple Mode</span></label>
+            <div class="select-wrapper">
+              <select id="upscale-simple" onchange="onSimpleModeChange()">
+                <option value="off" data-t-id="Off (no upscale)" data-t-en="Off (no upscale)">Off (no upscale)</option>
+                <option value="2x" data-t-id="2x" data-t-en="2x">2x</option>
+                <option value="3x" data-t-id="3x" data-t-en="3x">3x</option>
+                <option value="4x" data-t-id="4x" data-t-en="4x">4x</option>
+                <option value="custom" data-t-id="Custom Size" data-t-en="Custom Size">Custom Size</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field field-row" id="custom-size-row" style="display:none">
+            <div class="field"><label><span data-t-id="Width" data-t-en="Width">Width</span></label><input type="number" id="upscale-custom-w" min="1" max="8192" value="2048"></div>
+            <div class="field"><label><span data-t-id="Height" data-t-en="Height">Height</span></label><input type="number" id="upscale-custom-h" min="1" max="8192" value="2048"></div>
+          </div>
+
+          <div class="field field-row">
+            <div class="field"><label><span data-t-id="Target Maps" data-t-en="Target Maps">Target Maps</span></label>
+              <div class="select-wrapper">
+                <select id="upscale-targets">
+                  <option value="all" data-t-id="All Maps" data-t-en="All Maps">All Maps</option>
+                  <option value="albedo" data-t-id="Albedo Only" data-t-en="Albedo Only">Albedo Only</option>
+                  <option value="normal" data-t-id="Normal Only" data-t-en="Normal Only">Normal Only</option>
+                  <option value="albedo-normal" data-t-id="Albedo + Normal" data-t-en="Albedo + Normal">Albedo + Normal</option>
+                  <option value="color" data-t-id="Color Maps" data-t-en="Color Maps">Color Maps</option>
+                  <option value="data" data-t-id="Data Maps" data-t-en="Data Maps">Data Maps</option>
+                </select>
+              </div>
+            </div>
+            <div class="field"><label><span data-t-id="Snap To" data-t-en="Snap To">Snap To</span></label>
+              <div class="select-wrapper">
+                <select id="upscale-snap">
+                  <option value="none" data-t-id="None" data-t-en="None">None</option>
+                  <option value="mult4" data-t-id="Multiple of 4" data-t-en="Multiple of 4">Multiple of 4</option>
+                  <option value="pow2" data-t-id="Power of Two" data-t-en="Power of Two">Power of Two</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Advanced Toggle -->
+          <div class="advanced-toggle" id="advanced-toggle" onclick="toggleAdvanced()">
+            <span data-t-id="Advanced Settings" data-t-en="Advanced Settings">Advanced Settings</span>
+            <span class="chevron">▼</span>
+          </div>
+
+          <div class="advanced-content" id="advanced-content">
+            <div class="field">
+              <label><span data-t-id="Filter" data-t-en="Filter">Filter</span></label>
+              <div class="select-wrapper">
+                <select id="upscale-filter" class="filter-select" onchange="onFilterChange()">
+                  <optgroup label="—— Lanczos (windowed sinc) ——">
+                    <option value="lanczos2" data-t-id="Lanczos2 (2-lobe, faster)" data-t-en="Lanczos2 (2-lobe, faster)">Lanczos2</option>
+                    <option value="lanczos3" data-t-id="Lanczos3 (3-lobe, sharp, photos)" data-t-en="Lanczos3 (3-lobe, sharp, photos)">Lanczos3</option>
+                    <option value="lanczos4" data-t-id="Lanczos4 (4-lobe, sharper)" data-t-en="Lanczos4 (4-lobe, sharper)">Lanczos4</option>
+                    <option value="lanczos5" data-t-id="Lanczos5 (5-lobe, max sharpness)" data-t-en="Lanczos5 (5-lobe, max sharpness)">Lanczos5</option>
+                  </optgroup>
+                  <optgroup label="—— Mitchell-Netravali ——">
+                    <option value="hermite" data-t-id="Hermite (B=0 C=0, cubic spline)" data-t-en="Hermite (B=0 C=0, cubic spline)">Hermite</option>
+                    <option value="catmullrom" data-t-id="Catmull-Rom (B=0 C=0.5, sharp)" data-t-en="Catmull-Rom (B=0 C=0.5, sharp)">Catmull-Rom</option>
+                    <option value="mitchell" data-t-id="Mitchell (B=1/3 C=1/3, balanced)" data-t-en="Mitchell (B=1/3 C=1/3, balanced)">Mitchell</option>
+                    <option value="robidoux" data-t-id="Robidoux (minimal error, soft)" data-t-en="Robidoux (minimal error, soft)">Robidoux</option>
+                    <option value="robidouxsharp" data-t-id="RobidouxSharp (IM default, balanced)" data-t-en="RobidouxSharp (IM default, balanced)">RobidouxSharp</option>
+                  </optgroup>
+                  <optgroup label="—— B-Spline ——">
+                    <option value="spline16" data-t-id="Spline16 (2-lobe B-spline)" data-t-en="Spline16 (2-lobe B-spline)">Spline16</option>
+                    <option value="spline36" data-t-id="Spline36 (3-lobe B-spline)" data-t-en="Spline36 (3-lobe B-spline)">Spline36</option>
+                    <option value="spline64" data-t-id="Spline64 (4-lobe B-spline)" data-t-en="Spline64 (4-lobe B-spline)">Spline64</option>
+                    <option value="spline64-2xssaa" data-t-id="2xSSAA Spline64 (max quality, 2-pass)" data-t-en="2xSSAA Spline64 (max quality, 2-pass)">2xSSAA Spline64 ⚠</option>
+                  </optgroup>
+                  <optgroup label="—— Windowed Sinc ——">
+                    <option value="hamming" data-t-id="Hamming window (less ringing)" data-t-en="Hamming window (less ringing)">Hamming</option>
+                    <option value="blackmanharris" data-t-id="Blackman-Harris (low ringing)" data-t-en="Blackman-Harris (low ringing)">Blackman-Harris</option>
+                    <option value="kaiser" data-t-id="Kaiser window (adjustable, alpha=4)" data-t-en="Kaiser window (adjustable, alpha=4)">Kaiser</option>
+                  </optgroup>
+                  <optgroup label="—— EWA Jinc (ImageMagick -distort) ——">
+                    <option value="ewa-jinc" data-t-id="EWA Jinc (IM -distort default)" data-t-en="EWA Jinc (IM -distort default)">EWA Jinc</option>
+                    <option value="ewa-jinc-sharp" data-t-id="EWA Jinc Sharp" data-t-en="EWA Jinc Sharp">EWA Jinc Sharp</option>
+                  </optgroup>
+                  <optgroup label="—— GEGL Recursive ——">
+                    <option value="nohalo" data-t-id="NoHalo (no ringing)" data-t-en="NoHalo (no ringing)">NoHalo</option>
+                    <option value="lohalo" data-t-id="LoHalo (balanced, slight halo)" data-t-en="LoHalo (balanced, slight halo)">LoHalo</option>
+                  </optgroup>
+                  <optgroup label="—— Edge-Directed / Game Upscalers ——">
+                    <option value="fsr1" data-t-id="AMD FSR 1.0 EASU (game upscaler)" data-t-en="AMD FSR 1.0 EASU (game upscaler)">FSR 1.0 EASU</option>
+                    <option value="nis" data-t-id="NVIDIA NIS (game upscaler)" data-t-en="NVIDIA NIS (game upscaler)">NVIDIA NIS</option>
+                    <option value="ravu" data-t-id="RAVU KrigBilateral (edge-directed)" data-t-en="RAVU KrigBilateral (edge-directed)">RAVU</option>
+                  </optgroup>
+                  <optgroup label="—— Pixel Art / Pattern Matching ——">
+                    <option value="xbrz2x" data-t-id="xBRZ 2x (pixel art)" data-t-en="xBRZ 2x (pixel art)">xBRZ 2x</option>
+                    <option value="xbrz3x" data-t-id="xBRZ 3x (pixel art)" data-t-en="xBRZ 3x (pixel art)">xBRZ 3x</option>
+                    <option value="xbrz4x" data-t-id="xBRZ 4x (pixel art)" data-t-en="xBRZ 4x (pixel art)">xBRZ 4x</option>
+                    <option value="scalepx2x" data-t-id="ScalePx 2x (pixel art)" data-t-en="ScalePx 2x (pixel art)">ScalePx 2x</option>
+                    <option value="scalepx3x" data-t-id="ScalePx 3x (pixel art)" data-t-en="ScalePx 3x (pixel art)">ScalePx 3x</option>
+                    <option value="nearest" data-t-id="Nearest (pixel art, no blur)" data-t-en="Nearest (pixel art, no blur)">Nearest</option>
+                  </optgroup>
+                  <optgroup label="—— Post-Processing (Pass 2) ——">
+                    <option value="cas" data-t-id="AMD CAS (contrast adaptive sharpening)" data-t-en="AMD CAS (contrast adaptive sharpening)">CAS</option>
+                    <option value="rcas" data-t-id="RCAS (robust CAS)" data-t-en="RCAS (robust CAS)">RCAS</option>
+                    <option value="unsharp" data-t-id="Unsharp Mask (classic sharpen)" data-t-en="Unsharp Mask (classic sharpen)">Unsharp Mask</option>
+                    <option value="bilateral" data-t-id="Bilateral Filter (edge-preserving)" data-t-en="Bilateral Filter (edge-preserving)">Bilateral</option>
+                    <option value="guided" data-t-id="Guided Filter (edge-preserving)" data-t-en="Guided Filter (edge-preserving)">Guided</option>
+                  </optgroup>
+                </select>
+              </div>
+            </div>
+
+            <div class="field chain-row" id="chain-row">
+              <label><span data-t-id="Chain Filter (2-pass)" data-t-en="Chain Filter (2-pass)">Chain Filter (2-pass)</span></label>
+              <div class="select-wrapper">
+                <select id="upscale-filter2" class="filter-select">
+                  <option value="none" data-t-id="None" data-t-en="None">None</option>
+                  <optgroup label="—— Lanczos (windowed sinc) ——">
+                    <option value="lanczos2" data-t-id="Lanczos2 (2-lobe, faster)" data-t-en="Lanczos2 (2-lobe, faster)">Lanczos2</option>
+                    <option value="lanczos3" data-t-id="Lanczos3 (3-lobe, sharp, photos)" data-t-en="Lanczos3 (3-lobe, sharp, photos)">Lanczos3</option>
+                    <option value="lanczos4" data-t-id="Lanczos4 (4-lobe, sharper)" data-t-en="Lanczos4 (4-lobe, sharper)">Lanczos4</option>
+                    <option value="lanczos5" data-t-id="Lanczos5 (5-lobe, max sharpness)" data-t-en="Lanczos5 (5-lobe, max sharpness)">Lanczos5</option>
+                  </optgroup>
+                  <optgroup label="—— Mitchell-Netravali ——">
+                    <option value="hermite" data-t-id="Hermite (B=0 C=0, cubic spline)" data-t-en="Hermite (B=0 C=0, cubic spline)">Hermite</option>
+                    <option value="catmullrom" data-t-id="Catmull-Rom (B=0 C=0.5, sharp)" data-t-en="Catmull-Rom (B=0 C=0.5, sharp)">Catmull-Rom</option>
+                    <option value="mitchell" data-t-id="Mitchell (B=1/3 C=1/3, balanced)" data-t-en="Mitchell (B=1/3 C=1/3, balanced)">Mitchell</option>
+                    <option value="robidoux" data-t-id="Robidoux (minimal error, soft)" data-t-en="Robidoux (minimal error, soft)">Robidoux</option>
+                    <option value="robidouxsharp" data-t-id="RobidouxSharp (IM default, balanced)" data-t-en="RobidouxSharp (IM default, balanced)">RobidouxSharp</option>
+                  </optgroup>
+                  <optgroup label="—— B-Spline ——">
+                    <option value="spline16" data-t-id="Spline16 (2-lobe B-spline)" data-t-en="Spline16 (2-lobe B-spline)">Spline16</option>
+                    <option value="spline36" data-t-id="Spline36 (3-lobe B-spline)" data-t-en="Spline36 (3-lobe B-spline)">Spline36</option>
+                    <option value="spline64" data-t-id="Spline64 (4-lobe B-spline)" data-t-en="Spline64 (4-lobe B-spline)">Spline64</option>
+                    <option value="spline64-2xssaa" data-t-id="2xSSAA Spline64 (max quality, 2-pass)" data-t-en="2xSSAA Spline64 (max quality, 2-pass)">2xSSAA Spline64 ⚠</option>
+                  </optgroup>
+                  <optgroup label="—— Windowed Sinc ——">
+                    <option value="hamming" data-t-id="Hamming window (less ringing)" data-t-en="Hamming window (less ringing)">Hamming</option>
+                    <option value="blackmanharris" data-t-id="Blackman-Harris (low ringing)" data-t-en="Blackman-Harris (low ringing)">Blackman-Harris</option>
+                    <option value="kaiser" data-t-id="Kaiser window (adjustable, alpha=4)" data-t-en="Kaiser window (adjustable, alpha=4)">Kaiser</option>
+                  </optgroup>
+                  <optgroup label="—— EWA Jinc (ImageMagick -distort) ——">
+                    <option value="ewa-jinc" data-t-id="EWA Jinc (IM -distort default)" data-t-en="EWA Jinc (IM -distort default)">EWA Jinc</option>
+                    <option value="ewa-jinc-sharp" data-t-id="EWA Jinc Sharp" data-t-en="EWA Jinc Sharp">EWA Jinc Sharp</option>
+                  </optgroup>
+                  <optgroup label="—— GEGL Recursive ——">
+                    <option value="nohalo" data-t-id="NoHalo (no ringing)" data-t-en="NoHalo (no ringing)">NoHalo</option>
+                    <option value="lohalo" data-t-id="LoHalo (balanced, slight halo)" data-t-en="LoHalo (balanced, slight halo)">LoHalo</option>
+                  </optgroup>
+                  <optgroup label="—— Edge-Directed / Game Upscalers ——">
+                    <option value="fsr1" data-t-id="AMD FSR 1.0 EASU (game upscaler)" data-t-en="AMD FSR 1.0 EASU (game upscaler)">FSR 1.0 EASU</option>
+                    <option value="nis" data-t-id="NVIDIA NIS (game upscaler)" data-t-en="NVIDIA NIS (game upscaler)">NVIDIA NIS</option>
+                    <option value="ravu" data-t-id="RAVU KrigBilateral (edge-directed)" data-t-en="RAVU KrigBilateral (edge-directed)">RAVU</option>
+                  </optgroup>
+                  <optgroup label="—— Pixel Art / Pattern Matching ——">
+                    <option value="xbrz2x" data-t-id="xBRZ 2x (pixel art)" data-t-en="xBRZ 2x (pixel art)">xBRZ 2x</option>
+                    <option value="xbrz3x" data-t-id="xBRZ 3x (pixel art)" data-t-en="xBRZ 3x (pixel art)">xBRZ 3x</option>
+                    <option value="xbrz4x" data-t-id="xBRZ 4x (pixel art)" data-t-en="xBRZ 4x (pixel art)">xBRZ 4x</option>
+                    <option value="scalepx2x" data-t-id="ScalePx 2x (pixel art)" data-t-en="ScalePx 2x (pixel art)">ScalePx 2x</option>
+                    <option value="scalepx3x" data-t-id="ScalePx 3x (pixel art)" data-t-en="ScalePx 3x (pixel art)">ScalePx 3x</option>
+                    <option value="nearest" data-t-id="Nearest (pixel art, no blur)" data-t-en="Nearest (pixel art, no blur)">Nearest</option>
+                  </optgroup>
+                  <optgroup label="—— Post-Processing (Pass 2) ——">
+                    <option value="cas" data-t-id="AMD CAS (contrast adaptive sharpening)" data-t-en="AMD CAS (contrast adaptive sharpening)">CAS</option>
+                    <option value="rcas" data-t-id="RCAS (robust CAS)" data-t-en="RCAS (robust CAS)">RCAS</option>
+                    <option value="unsharp" data-t-id="Unsharp Mask (classic sharpen)" data-t-en="Unsharp Mask (classic sharpen)">Unsharp Mask</option>
+                    <option value="bilateral" data-t-id="Bilateral Filter (edge-preserving)" data-t-en="Bilateral Filter (edge-preserving)">Bilateral</option>
+                    <option value="guided" data-t-id="Guided Filter (edge-preserving)" data-t-en="Guided Filter (edge-preserving)">Guided</option>
+                  </optgroup>
+                </select>
+              </div>
+            </div>
+
+            <div class="toggle-row">
+              <label class="toggle-label"><input type="checkbox" id="upscale-chain" onchange="onChainToggle()"> <span data-t-id="Enable Chain Filter" data-t-en="Enable Chain Filter">Enable Chain Filter</span></label>
+            </div>
+            <div class="toggle-row">
+              <label class="toggle-label"><input type="checkbox" id="upscale-ewa"> <span data-t-id="EWA Mode" data-t-en="EWA Mode">EWA Mode</span></label>
+            </div>
+            <div class="toggle-row">
+              <label class="toggle-label"><input type="checkbox" id="upscale-gpu" checked> <span data-t-id="GPU Acceleration" data-t-en="GPU Acceleration">GPU Acceleration</span></label>
+            </div>
+            <div class="toggle-row">
+              <label class="toggle-label"><input type="checkbox" id="upscale-auto"> <span data-t-id="Auto-upscale on Import" data-t-en="Auto-upscale on Import">Auto-upscale on Import</span></label>
+            </div>
+            <div class="toggle-row">
+              <label class="toggle-label"><input type="checkbox" id="upscale-auto-reup"> <span data-t-id="Auto-reupscale on Filter Change" data-t-en="Auto-reupscale on Filter Change">Auto-reupscale on Filter Change</span></label>
+            </div>
+          </div>
+
+          <div class="status-bar" id="upscale-status" style="display:none">
+            <div class="spinner"></div>
+            <span class="status-text" id="upscale-status-text"></span>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn btn-primary" id="btn-upscale-apply" onclick="applyTexUpscale()" disabled>
+              <span class="btn-icon">⟳</span> <span data-t-id="APPLY UPSCALE" data-t-en="APPLY UPSCALE">APPLY UPSCALE</span>
+            </button>
+            <button class="btn btn-danger" id="btn-upscale-cancel" onclick="cancelTexUpscale()" style="display:none">
+              <span class="btn-icon">✕</span> <span data-t-id="CANCEL" data-t-en="CANCEL">CANCEL</span>
+            </button>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn btn-success" id="btn-upscale-download" onclick="downloadUpscaledMaps()" disabled>
+              <span class="btn-icon">⬇</span> <span data-t-id="DOWNLOAD UPSCALED MAPS" data-t-en="DOWNLOAD UPSCALED MAPS">DOWNLOAD UPSCALED MAPS</span>
+            </button>
+            <button class="btn btn-success" id="btn-upscale-download-zip" onclick="downloadAllMapsZip()" disabled>
+              <span class="btn-icon">⬇</span> <span data-t-id="DOWNLOAD ALL MAPS ZIP" data-t-en="DOWNLOAD ALL MAPS ZIP">DOWNLOAD ALL MAPS ZIP</span>
+            </button>
+          </div>
+
+          <div class="field field-row">
+            <div class="field"><label><span data-t-id="Single Map" data-t-en="Single Map">Single Map</span></label>
+              <div class="select-wrapper">
+                <select id="upscale-single-map">
+                  <option value="albedo">Albedo</option>
+                  <option value="normal">Normal</option>
+                  <option value="roughness">Roughness</option>
+                  <option value="ao">AO</option>
+                  <option value="emissive">Emissive</option>
+                  <option value="curvature">Curvature</option>
+                  <option value="specular">Specular</option>
+                  <option value="bump">Bump</option>
+                  <option value="metallic">Metallic</option>
+                  <option value="alpha">Alpha</option>
+                </select>
+              </div>
+            </div>
+            <div class="field" style="display:flex; align-items:end;">
+              <button class="btn btn-amber" id="btn-upscale-download-single" onclick="downloadSingleUpscaledMap()" style="width:100%" disabled>
+                <span class="btn-icon">⬇</span> <span data-t-id="DOWNLOAD 1 UPSCALED" data-t-en="DOWNLOAD 1 UPSCALED">DOWNLOAD 1 UPSCALED</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. DOWNLOAD SECTION -->
+      <section class="card section" id="section-download" style="display:none">
+        <header class="card-header">
+          <h2 class="card-title">
+            <span class="icon">⬇</span>
+            <span data-t-id="DOWNLOAD" data-t-en="DOWNLOAD">DOWNLOAD</span>
+          </h2>
+          <button class="section-toggle" onclick="toggleSection('download')" aria-expanded="true">
+            <span data-t-id="Download" data-t-en="Download">Download</span>
+            <span class="chevron">▼</span>
+          </button>
+        </header>
+        <div class="card-content section-content" id="download-content">
+          <div class="download-btns">
+            <button class="btn btn-success" onclick="downloadTextures()" style="width:100%">
+              <span class="btn-icon">⬇</span> <span data-t-id="DOWNLOAD ALL MAPS (ZIP)" data-t-en="DOWNLOAD ALL MAPS (ZIP)">DOWNLOAD ALL MAPS (ZIP)</span>
+            </button>
+            <button class="btn btn-purple" onclick="previewBakeAll()" style="width:100%">
+              <span class="btn-icon">🔥</span> <span data-t-id="BAKED VERSIONS" data-t-en="BAKED VERSIONS">BAKED VERSIONS</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. SINGLE MAP DOWNLOAD -->
+      <section class="card section" id="section-single" style="display:none">
+        <header class="card-header">
+          <h2 class="card-title">
+            <span class="icon">📄</span>
+            <span data-t-id="DOWNLOAD SINGLE MAP" data-t-en="DOWNLOAD SINGLE MAP">DOWNLOAD SINGLE MAP</span>
+          </h2>
+          <button class="section-toggle" onclick="toggleSection('single')" aria-expanded="true">
+            <span data-t-id="Single" data-t-en="Single">Single</span>
+            <span class="chevron">▼</span>
+          </button>
+        </header>
+        <div class="card-content section-content" id="single-content">
+          <button class="btn" onclick="downloadSingleMap()" style="width:100%">
+            <span class="btn-icon">⬇</span> <span data-t-id="DOWNLOAD 1 MAP" data-t-en="DOWNLOAD 1 MAP">DOWNLOAD 1 MAP</span>
+          </button>
+          <div class="field">
+            <label><span data-t-id="Select Map" data-t-en="Select Map">Select Map</span></label>
+            <div class="select-wrapper">
+              <select id="single-map-select" style="width:100%">
+                <option value="albedo">Albedo</option>
+                <option value="normal">Normal</option>
+                <option value="roughness">Roughness</option>
+                <option value="ao">AO</option>
+                <option value="emissive">Emissive</option>
+                <option value="curvature">Curvature</option>
+                <option value="specular">Specular</option>
+                <option value="bump">Bump</option>
+                <option value="metallic">Metallic</option>
+                <option value="alpha">Alpha</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. RGBA PACKED EXPORT -->
+      <section class="card section" id="section-rgba" style="display:none">
+        <header class="card-header">
+          <h2 class="card-title">
+            <span class="icon">🎨</span>
+            <span data-t-id="RGBA PACKED EXPORT" data-t-en="RGBA PACKED EXPORT">RGBA PACKED EXPORT</span>
+          </h2>
+          <button class="section-toggle" onclick="toggleSection('rgba')" aria-expanded="true">
+            <span data-t-id="RGBA" data-t-en="RGBA">RGBA</span>
+            <span class="chevron">▼</span>
+          </button>
+        </header>
+        <div class="card-content section-content" id="rgba-content">
+          <p style="font-size:11px;color:var(--fg-subtle);line-height:1.7;margin-bottom:10px">
+            <span data-t-id="Combine 4 maps into R/G/B/A channels for game engines (ORM texture)." data-t-en="Combine 4 maps into R/G/B/A channels for game engines (ORM texture).">Combine 4 maps into R/G/B/A channels for game engines (ORM texture).</span>
+          </p>
+          <div class="rgba-row" id="rgba-channels"></div>
+          <canvas id="rgba-preview-canvas" class="rgba-preview"></canvas>
+          <button class="btn" onclick="generateRGBAPacked()" style="width:100%;margin-top:10px"><span class="btn-icon">▶</span> <span data-t-id="GENERATE PACKED TEXTURE" data-t-en="GENERATE PACKED TEXTURE">GENERATE PACKED TEXTURE</span></button>
+          <button class="btn btn-success" id="rgba-download-btn" onclick="downloadRGBAPacked()" style="width:100%;margin-top:8px;display:none"><span class="btn-icon">⬇</span> <span data-t-id="DOWNLOAD PACKED PNG" data-t-en="DOWNLOAD PACKED PNG">DOWNLOAD PACKED PNG</span></button>
+          <div id="rgba-status" style="margin-top:8px;font-size:11px;color:var(--fg-subtle)"></div>
+        </div>
+      </section>
+    </aside>
+
+    <!-- RIGHT: Preview Panel -->
+    <aside class="preview-panel" id="preview-panel">
+      <!-- Source Preview -->
+      <section class="card tex-preview-section">
+        <header class="card-header">
+          <h2 class="card-title">
+            <span class="icon">🖼️</span>
+            <span data-t-id="SOURCE PREVIEW" data-t-en="SOURCE PREVIEW">SOURCE PREVIEW</span>
+          </h2>
+        </header>
+        <div class="card-content" style="padding:0">
+          <div class="source-preview" id="source-preview">
+            <canvas class="source-canvas" id="source-canvas"></canvas>
+            <div class="source-placeholder" id="source-placeholder">
+              <span class="icon">📷</span>
+              <span data-t-id="Upload a texture to begin" data-t-en="Upload a texture to begin">Upload a texture to begin</span>
+            </div>
+          </div>
+          <div class="source-info" id="source-info" style="display:none">
+            <div class="source-info-row"><span class="source-info-label" data-t-id="Dimensions" data-t-en="Dimensions">Dimensions</span><span class="source-info-value" id="src-dim"></span></div>
+            <div class="source-info-row"><span class="source-info-label" data-t-id="File Size" data-t-en="File Size">File Size</span><span class="source-info-value" id="src-size"></span></div>
+            <div class="source-info-row"><span class="source-info-label" data-t-id="Type" data-t-en="Type">Type</span><span class="source-info-value" id="src-type"></span></div>
+            <div class="source-info-row"><span class="source-info-label" data-t-id="Aspect Ratio" data-t-en="Aspect Ratio">Aspect Ratio</span><span class="source-info-value" id="src-ratio"></span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Upscale Preview (shown when upscale applied) -->
+      <section class="card tex-preview-section" id="upscale-preview-section" style="display:none">
+        <header class="card-header">
+          <h2 class="card-title">
+            <span class="icon">🔍</span>
+            <span data-t-id="UPSCALE PREVIEW" data-t-en="UPSCALE PREVIEW">UPSCALE PREVIEW</span>
+            <span class="badge" id="upscale-preview-badge" style="background:var(--blue-dim);color:var(--blue)"></span>
+          </h2>
+        </header>
+        <div class="card-content" style="padding:0">
+          <div class="source-preview" id="upscale-preview">
+            <canvas class="preview-canvas" id="upscale-canvas"></canvas>
+            <div class="source-placeholder" id="upscale-placeholder">
+              <span class="icon">🔍</span>
+              <span data-t-id="Apply upscale to see preview" data-t-en="Apply upscale to see preview">Apply upscale to see preview</span>
+            </div>
+          </div>
+          <div class="source-info" id="upscale-info" style="display:none">
+            <div class="source-info-row"><span class="source-info-label" data-t-id="Filter" data-t-en="Filter">Filter</span><span class="source-info-value" id="up-filter"></span></div>
+            <div class="source-info-row"><span class="source-info-label" data-t-id="Scale" data-t-en="Scale">Scale</span><span class="source-info-value" id="up-scale"></span></div>
+            <div class="source-info-row"><span class="source-info-label" data-t-id="Dimensions" data-t-en="Dimensions">Dimensions</span><span class="source-info-value" id="up-dim"></span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Bake Preview -->
+      <section class="card tex-preview-section bake-section" id="bake-preview-section" style="display:none">
+        <header class="card-header">
+          <h2 class="card-title">
+            <span class="icon">🔥</span>
+            <span data-t-id="BAKED PREVIEWS" data-t-en="BAKED PREVIEWS">BAKED PREVIEWS</span>
+          </h2>
+        </header>
+        <div class="card-content" style="padding:0">
+          <div class="bake-grid" id="bake-grid"></div>
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    3DRBXMT — Texture Map Generator Redesign • <a href="index.html" style="color:var(--accent)">Back to Main</a>
+  </footer>
+</div>
+
+<!-- Toast Container -->
+<div class="toast-container" id="toast-container"></div>
+
+<!-- Loading Overlay for Operations -->
+<div class="loading-overlay" id="op-loading-overlay" style="display:none">
+  <div class="loading-box">
+    <div class="loading-spinner"></div>
+    <div class="loading-title" id="op-loading-title">Processing</div>
+    <div class="loading-subtitle" id="op-loading-text">Please wait...</div>
+    <div class="loading-progress"><div class="loading-bar" id="op-loading-bar"></div></div>
+  </div>
+</div>
+
+<!-- Scripts -->
+<script type="module">
+// Import the main logic from the original index.html
+// For now, we'll include a minimal version that connects the UI
+// The actual texture generation logic will be loaded from the shared modules
+
+console.log('Texture Map Generator Redesign loaded');
+
+// Theme handling
+const themeToggle = document.getElementById('theme-toggle');
+const sunIcon = themeToggle.querySelector('.icon-sun');
+const moonIcon = themeToggle.querySelector('.icon-moon');
+
+function applyTheme(theme) {
+  document.documentElement.setAttribute('data-theme', theme);
+  if (theme === 'light') {
+    sunIcon.style.display = 'block';
+    moonIcon.style.display = 'none';
+  } else {
+    sunIcon.style.display = 'none';
+    moonIcon.style.display = 'block';
+  }
+  localStorage.setItem('theme', theme);
+}
+
+function toggleTheme() {
+  const current = document.documentElement.getAttribute('data-theme') || 'dark';
+  applyTheme(current === 'dark' ? 'light' : 'dark');
+}
+
+themeToggle.addEventListener('click', toggleTheme);
+
+// Initialize theme
+const savedTheme = localStorage.getItem('theme') || (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+applyTheme(savedTheme);
+
+// Section toggling
+function toggleSection(id) {
+  const section = document.getElementById('section-' + id);
+  const content = document.getElementById(id + '-content');
+  const toggle = section.querySelector('.section-toggle');
+
+  if (section.classList.contains('collapsed')) {
+    section.classList.remove('collapsed');
+    content.style.display = 'grid';
+    toggle.setAttribute('aria-expanded', 'true');
+  } else {
+    section.classList.add('collapsed');
+    content.style.display = 'none';
+    toggle.setAttribute('aria-expanded', 'false');
+  }
+}
+
+// Upload zone drag & drop
+const uploadZone = document.getElementById('upload-zone');
+const fileInput = document.getElementById('tex-input');
+const fileInfo = document.getElementById('file-info');
+const fileName = document.getElementById('file-name');
+const fileSize = document.getElementById('file-size');
+
+function onDragEnter(e) { e.preventDefault(); e.stopPropagation(); uploadZone.classList.add('drag-active'); }
+function onDragOver(e) { e.preventDefault(); e.stopPropagation(); uploadZone.classList.add('drag-active'); }
+function onDragLeave(e) { e.preventDefault(); e.stopPropagation(); uploadZone.classList.remove('drag-active'); }
+function onDrop(e) {
+  e.preventDefault();
+  e.stopPropagation();
+  uploadZone.classList.remove('drag-active');
+  if (e.dataTransfer.files.length) {
+    fileInput.files = e.dataTransfer.files;
+    handleFileSelect(e.dataTransfer.files[0]);
+  }
+}
+
+uploadZone.addEventListener('dragenter', onDragEnter);
+uploadZone.addEventListener('dragover', onDragOver);
+uploadZone.addEventListener('dragleave', onDragLeave);
+uploadZone.addEventListener('drop', onDrop);
+
+fileInput.addEventListener('change', (e) => {
+  if (e.target.files.length) handleFileSelect(e.target.files[0]);
+});
+
+function handleFileSelect(file) {
+  if (!file.type.startsWith('image/')) {
+    showToast('Please select an image file', 'error');
+    return;
+  }
+
+  fileName.textContent = file.name;
+  fileSize.textContent = formatBytes(file.size);
+  fileInfo.style.display = 'flex';
+  uploadZone.classList.add('has-file');
+
+  // Load the texture (will be implemented)
+  loadTexture({ target: { files: [file] } });
+}
+
+function clearTexture() {
+  fileInput.value = '';
+  fileInfo.style.display = 'none';
+  uploadZone.classList.remove('has-file');
+  // Reset preview
+  document.getElementById('source-canvas').getContext('2d').clearRect(0, 0, 1, 1);
+  document.getElementById('source-placeholder').style.display = 'flex';
+  document.getElementById('source-info').style.display = 'none';
+  document.getElementById('source-preview').classList.remove('has-image');
+
+  // Hide sections
+  document.getElementById('section-maps').style.display = 'none';
+  document.getElementById('section-upscale').style.display = 'none';
+  document.getElementById('section-download').style.display = 'none';
+  document.getElementById('section-single').style.display = 'none';
+  document.getElementById('section-rgba').style.display = 'none';
+
+  showToast('Texture cleared', 'info');
+}
+
+function formatBytes(bytes) {
+  if (bytes === 0) return '0 Bytes';
+  const k = 1024;
+  const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+  const i = Math.floor(Math.log(bytes) / Math.log(k));
+  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+}
+
+// Simple mode change handler
+function onSimpleModeChange() {
+  const val = document.getElementById('upscale-simple').value;
+  document.getElementById('custom-size-row').style.display = val === 'custom' ? 'grid' : 'none';
+}
+
+// Filter change handler
+function onFilterChange() {
+  const filter = document.getElementById('upscale-filter').value;
+  // Could auto-reupscale if enabled
+}
+
+// Chain toggle handler
+function onChainToggle() {
+  const checked = document.getElementById('upscale-chain').checked;
+  document.getElementById('chain-row').classList.toggle('visible', checked);
+}
+
+// Advanced toggle
+function toggleAdvanced() {
+  const toggle = document.getElementById('advanced-toggle');
+  const content = document.getElementById('advanced-content');
+  const isOpen = toggle.classList.toggle('open');
+  content.classList.toggle('open', isOpen);
+}
+
+// Toast notifications
+function showToast(message, type = 'info', duration = 4000) {
+  const container = document.getElementById('toast-container');
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+
+  const icons = {
+    success: '✓',
+    error: '✕',
+    warning: '⚠',
+    info: 'ℹ'
+  };
+
+  toast.innerHTML = `
+    <span class="toast-icon">${icons[type]}</span>
+    <span class="toast-message">${message}</span>
+    <button class="toast-close" onclick="this.parentElement.remove()">✕</button>
+  `;
+
+  container.appendChild(toast);
+
+  setTimeout(() => {
+    if (toast.parentElement) toast.remove();
+  }, duration);
+}
+
+// Loading overlay for operations
+function showOpLoading(title, text) {
+  document.getElementById('op-loading-title').textContent = title;
+  document.getElementById('op-loading-text').textContent = text;
+  document.getElementById('op-loading-overlay').style.display = 'flex';
+}
+
+function hideOpLoading() {
+  document.getElementById('op-loading-overlay').style.display = 'none';
+}
+
+// Loading Stage Configuration
+const LOADING_STAGES = [
+  { id: 'assets', label: 'Assets', progress: 15, info: 'Loading fonts, styles & modules...' },
+  { id: 'webgl', label: 'WebGL', progress: 40, info: 'Initializing WebGL context & shaders...' },
+  { id: 'upscaler', label: 'Upscaler', progress: 75, info: 'Loading GPU upscaler (WebGPU/WebGL)...' },
+  { id: 'ready', label: 'Ready', progress: 100, info: 'All systems operational!' }
+];
+
+const RADIAL_CIRCUMFERENCE = 2 * Math.PI * 120; // 753.98
+
+let loadingCurrentStage = 0;
+let loadingAnimationFrame = null;
+let radialProgressAnimFrame = null;
+
+/**
+ * CountUp Animation - Vanilla JS version inspired by react-bits CountUp
+ * Animates numbers with rolling digit effect
+ */
+class CountUp {
+  constructor(element, options = {}) {
+    this.element = element;
+    this.from = options.from ?? 0;
+    this.to = options.to ?? 100;
+    this.duration = options.duration ?? 2000;
+    this.easing = options.easing ?? 'easeOut';
+    this.decimals = options.decimals ?? 0;
+    this.suffix = options.suffix ?? '';
+    this.prefix = options.prefix ?? '';
+    this.onComplete = options.onComplete ?? null;
+
+    this.startTime = null;
+    this.animationId = null;
+    this.isRunning = false;
+  }
+
+  easeOutCubic(t) {
+    return 1 - Math.pow(1 - t, 3);
+  }
+
+  easeOutExpo(t) {
+    return t === 1 ? 1 : 1 - Math.pow(2, -10 * t);
+  }
+
+  getEasing(name) {
+    const easings = {
+      linear: t => t,
+      easeOut: this.easeOutCubic,
+      expo: this.easeOutExpo,
+    };
+    return easings[name] || easings.easeOut;
+  }
+
+  formatValue(value) {
+    const fixed = value.toFixed(this.decimals);
+    return `${this.prefix}${fixed}${this.suffix}`;
+  }
+
+  animate(timestamp) {
+    if (!this.startTime) this.startTime = timestamp;
+
+    const elapsed = timestamp - this.startTime;
+    const progress = Math.min(elapsed / this.duration, 1);
+    const easedProgress = this.getEasing(this.easing)(progress);
+
+    const currentValue = this.from + (this.to - this.from) * easedProgress;
+    this.element.textContent = this.formatValue(currentValue);
+
+    if (progress < 1) {
+      this.animationId = requestAnimationFrame(this.animate.bind(this));
+    } else {
+      this.element.textContent = this.formatValue(this.to);
+      this.isRunning = false;
+      if (this.onComplete) this.onComplete();
+    }
+  }
+
+  start() {
+    if (this.isRunning) return;
+    this.isRunning = true;
+    this.startTime = null;
+    this.animationId = requestAnimationFrame(this.animate.bind(this));
+  }
+
+  stop() {
+    if (this.animationId) {
+      cancelAnimationFrame(this.animationId);
+      this.animationId = null;
+    }
+    this.isRunning = false;
+  }
+
+  update(to, options = {}) {
+    this.stop();
+    this.from = parseFloat(this.element.textContent) || this.from;
+    this.to = to;
+    if (options.duration) this.duration = options.duration;
+    if (options.easing) this.easing = options.easing;
+    this.start();
+  }
+}
+
+/**
+ * Rolling CountUp - Digit-by-digit rolling animation (like slot machine)
+ */
+class RollingCountUp {
+  constructor(element, options = {}) {
+    this.element = element;
+    this.from = options.from ?? 0;
+    this.to = options.to ?? 100;
+    this.duration = options.duration ?? 1500;
+    this.delay = options.delay ?? 0;
+    this.decimals = options.decimals ?? 0;
+    this.suffix = options.suffix ?? '';
+    this.prefix = options.prefix ?? '';
+    this.onComplete = options.onComplete ?? null;
+
+    this.digits = [];
+    this.startTime = null;
+    this.animationId = null;
+    this.isRunning = false;
+  }
+
+  createDigitElements() {
+    const text = this.formatValue(this.to);
+    this.element.innerHTML = '';
+    this.digits = [];
+
+    for (let i = 0; i < text.length; i++) {
+      const char = text[i];
+      const span = document.createElement('span');
+      span.style.cssText = 'display:inline-block;min-width:0.8ch;text-align:right;overflow:hidden;vertical-align:baseline;';
+      span.textContent = char;
+      this.element.appendChild(span);
+      this.digits.push({ element: span, targetChar: char });
+    }
+  }
+
+  formatValue(value) {
+    const fixed = value.toFixed(this.decimals);
+    return `${this.prefix}${fixed}${this.suffix}`;
+  }
+
+  easeOutCubic(t) {
+    return 1 - Math.pow(1 - t, 3);
+  }
+
+  animate(timestamp) {
+    if (!this.startTime) this.startTime = timestamp;
+
+    const elapsed = timestamp - this.startTime - this.delay;
+    if (elapsed < 0) {
+      this.animationId = requestAnimationFrame(this.animate.bind(this));
+      return;
+    }
+
+    const progress = Math.min(elapsed / this.duration, 1);
+    const easedProgress = this.easeOutCubic(progress);
+
+    // Update each digit with rolling effect
+    this.digits.forEach((digit, index) => {
+      const delay = index * 50; // Stagger each digit
+      const digitProgress = Math.min(Math.max((easedProgress * 1000 - delay) / 300, 0), 1);
+
+      if (digitProgress > 0 && digitProgress < 1) {
+        // Roll through digits
+        const fromVal = parseInt(this.formatValue(this.from)[index]) || 0;
+        const toVal = parseInt(digit.targetChar) || 0;
+        const currentDigit = Math.floor(fromVal + (toVal - fromVal) * digitProgress);
+        digit.element.textContent = currentDigit;
+      } else if (digitProgress >= 1) {
+        digit.element.textContent = digit.targetChar;
+      }
+    });
+
+    if (progress < 1) {
+      this.animationId = requestAnimationFrame(this.animate.bind(this));
+    } else {
+      // Ensure final values
+      this.digits.forEach((digit) => {
+        digit.element.textContent = digit.targetChar;
+      });
+      this.isRunning = false;
+      if (this.onComplete) this.onComplete();
+    }
+  }
+
+  start() {
+    if (this.isRunning) return;
+    this.isRunning = true;
+    this.createDigitElements();
+    this.startTime = null;
+    this.animationId = requestAnimationFrame(this.animate.bind(this));
+  }
+
+  stop() {
+    if (this.animationId) {
+      cancelAnimationFrame(this.animationId);
+      this.animationId = null;
+    }
+    this.isRunning = false;
+  }
+
+  update(to, options = {}) {
+    this.stop();
+    this.to = to;
+    if (options.duration) this.duration = options.duration;
+    if (options.delay) this.delay = options.delay;
+    this.start();
+  }
+}
+
+// Simulate loading progress with stage transitions - Radial Progress Design
+function simulateLoadingProgress() {
+  const overlay = document.getElementById('loading-overlay');
+  const radialProgress = document.getElementById('radial-progress');
+  const radialPercent = document.getElementById('radial-percent');
+  const radialStageLabel = document.getElementById('radial-stage-label');
+  const radialBottomFill = document.getElementById('radial-bottom-fill');
+  const radialBottomInfo = document.getElementById('radial-bottom-info');
+  const titleEl = document.getElementById('loading-title');
+  const stages = document.querySelectorAll('.loading-radial-stage');
+
+  // Initialize RollingCountUp for the percentage display
+  const countUp = new RollingCountUp(radialPercent, {
+    from: 0,
+    to: 0,
+    duration: 800,
+    delay: 0,
+    decimals: 0,
+    suffix: '%',
+    prefix: ''
+  });
+
+  function updateStage(stageIndex) {
+    if (stageIndex >= LOADING_STAGES.length) return;
+
+    const stage = LOADING_STAGES[stageIndex];
+    loadingCurrentStage = stageIndex;
+
+    // Update stage cards
+    stages.forEach((card, i) => {
+      card.classList.remove('active', 'complete');
+      if (i < stageIndex) {
+        card.classList.add('complete');
+      } else if (i === stageIndex) {
+        card.classList.add('active');
+      }
+    });
+
+    // Animate radial progress (stroke-dashoffset)
+    const targetProgress = stage.progress;
+    const targetOffset = RADIAL_CIRCUMFERENCE * (1 - targetProgress / 100);
+    let currentOffset = parseFloat(radialProgress.style.strokeDashoffset) || RADIAL_CIRCUMFERENCE;
+
+    const animateRadial = () => {
+      const diff = targetOffset - currentOffset;
+
+      if (Math.abs(diff) > 1) {
+        currentOffset += diff * 0.15;
+
+        radialProgress.style.strokeDashoffset = currentOffset;
+        radialBottomFill.style.width = (100 - (currentOffset / RADIAL_CIRCUMFERENCE * 100)) + '%';
+
+        radialProgressAnimFrame = requestAnimationFrame(animateRadial);
+      } else {
+        radialProgress.style.strokeDashoffset = targetOffset;
+        const finalPercent = targetProgress;
+        radialBottomFill.style.width = finalPercent + '%';
+
+        // Animate percentage with RollingCountUp
+        countUp.update(finalPercent, { duration: 600 });
+
+        // Update text
+        radialStageLabel.textContent = stage.label;
+        radialBottomInfo.textContent = stage.info;
+        titleEl.textContent = stage.label;
+
+        // Move to next stage after a delay
+        if (stageIndex < LOADING_STAGES.length - 1) {
+          setTimeout(() => updateStage(stageIndex + 1), 600);
+        } else {
+          // All done - hide overlay
+          setTimeout(() => {
+            overlay.classList.add('hidden');
+          }, 800);
+        }
+      }
+    };
+
+    animateRadial();
+  }
+
+  // Initialize radial progress
+  radialProgress.style.strokeDasharray = RADIAL_CIRCUMFERENCE;
+  radialProgress.style.strokeDashoffset = RADIAL_CIRCUMFERENCE;
+
+  // Start loading sequence
+  updateStage(0);
+}
+
+// Initialize loading
+window.addEventListener('load', () => {
+  // Small delay to show the loading screen
+  setTimeout(() => {
+    simulateLoadingProgress();
+  }, 300);
+});
+
+// Expose functions globally for compatibility
+window.toggleSection = toggleSection;
+window.showToast = showToast;
+window.showOpLoading = showOpLoading;
+window.hideOpLoading = hideOpLoading;
+window.onSimpleModeChange = onSimpleModeChange;
+window.onFilterChange = onFilterChange;
+window.onChainToggle = onChainToggle;
+window.toggleAdvanced = toggleAdvanced;
+window.handleFileSelect = handleFileSelect;
+window.clearTexture = clearTexture;
+window.formatBytes = formatBytes;
+</script>
+
+<!-- GPU Upscaler (must load before texture-logic.js for window.GPUUpscaler) -->
+<script src="/upscale-gpu.js"></script>
+
+<!-- Load the actual texture generation logic from shared modules -->
+<script type="module" src="./texture-logic.js"></script>
+</body>
+</html>
