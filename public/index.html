@@ -6158,14 +6158,15 @@ function getMaxParallelWorkers(srcW, srcH, dstW, dstH, useGPU = false) {
   return Math.max(1, limit);
 }
 
-function upscaleInWorker(srcCanvas, dstW, dstH, kernel, progressCb, useGPU = true, signal, chainFilter = false, filter2 = 'none') {
-  console.log('[upscaleInWorker] called with kernel:', kernel, 'chainFilter:', chainFilter, 'filter2:', filter2);
+function upscaleInWorker(srcCanvas, dstW, dstH, kernel, progressCb, useGPU = true, signal, chainFilter = false, filter2 = 'none', forceProcess = false) {
+  console.log('[upscaleInWorker] called with kernel:', kernel, 'chainFilter:', chainFilter, 'filter2:', filter2, 'forceProcess:', forceProcess);
   return new Promise(async (resolve, reject) => {
     const srcW = srcCanvas.width;
     const srcH = srcCanvas.height;
 
     // Skip upscale if source and destination dimensions are identical (1x scale)
-    if (srcW === dstW && srcH === dstH) {
+    // Unless forceProcess is true (e.g., chain filter pass 2 which applies a filter at same resolution)
+    if (!forceProcess && srcW === dstW && srcH === dstH) {
       console.log('[Upscale] Source and destination dimensions match, skipping upscale');
       resolve(srcCanvas);
       return;
@@ -6181,7 +6182,7 @@ function upscaleInWorker(srcCanvas, dstW, dstH, kernel, progressCb, useGPU = tru
       try {
         intermediateCanvas = await upscaleSinglePass(srcCanvas, dstW, dstH, kernel, progressCb, useGPU, signal, (p) => {
           if (progressCb) progressCb(p * 0.5);
-        });
+        }, false);
       } catch (err) {
         reject(err);
         return;
@@ -6193,11 +6194,11 @@ function upscaleInWorker(srcCanvas, dstW, dstH, kernel, progressCb, useGPU = tru
         return;
       }
 
-      // Pass 2: Second filter on the intermediate result
+      // Pass 2: Second filter on the intermediate result (forceProcess=true to apply filter even at same resolution)
       try {
         const resultCanvas = await upscaleSinglePass(intermediateCanvas, dstW, dstH, filter2, progressCb, useGPU, signal, (p) => {
           if (progressCb) progressCb(0.5 + p * 0.5);
-        });
+        }, true);
         resolve(resultCanvas);
         return;
       } catch (err) {
@@ -6212,12 +6213,13 @@ function upscaleInWorker(srcCanvas, dstW, dstH, kernel, progressCb, useGPU = tru
 }
 
 // Single pass upscale function (extracted from original upscaleInWorker)
-async function upscaleSinglePass(srcCanvas, dstW, dstH, kernel, progressCb, useGPU = true, signal, subProgressCb) {
+async function upscaleSinglePass(srcCanvas, dstW, dstH, kernel, progressCb, useGPU = true, signal, subProgressCb, forceProcess = false) {
   const srcW = srcCanvas.width;
   const srcH = srcCanvas.height;
 
   // Skip upscale if source and destination dimensions are identical (1x scale)
-  if (srcW === dstW && srcH === dstH) {
+  // Unless forceProcess is true (e.g., chain filter pass 2 which applies a filter at same resolution)
+  if (!forceProcess && srcW === dstW && srcH === dstH) {
     console.log('[Upscale] Source and destination dimensions match, skipping upscale');
     return srcCanvas;
   }
@@ -6824,7 +6826,8 @@ function loadTexture(event){
     setTexStatus('Loading texture...', 'loading');
     const img = new Image();
     const url = URL.createObjectURL(file);
-    img.onload = function(){
+    img.onload = async function(){
+    await img.decode();
     if(img.width >= 4096 || img.height >= 4096){
       pendingTexImg = img; pendingTexUrl = url;
       document.getElementById("texwarn-body").innerHTML =
@@ -6853,7 +6856,7 @@ function loadTexture(event){
     createWorkingCanvas(img, url);
 
     // Update source preview (new UI) - enables GENERATE MAPS button
-    updateTexSourcePreview(img, file);
+    await updateTexSourcePreview(img, file);
 
     // Show upscale section for all textures (new UI)
     document.getElementById('tex-section-upscale').style.display = 'block';
@@ -6917,6 +6920,7 @@ async function finishLoadTexture(img, url){
     srcCanvas.width = img.width;
     srcCanvas.height = img.height;
     const srcCtx = srcCanvas.getContext('2d');
+    await img.decode();
     srcCtx.drawImage(img, 0, 0);
 
     try{
@@ -6942,6 +6946,7 @@ async function finishLoadTexture(img, url){
     texCanvasResult.width = img.width;
     texCanvasResult.height = img.height;
     const ctx = texCanvasResult.getContext('2d');
+    await img.decode();
     ctx.drawImage(img, 0, 0);
   }
 
@@ -7099,25 +7104,29 @@ async function upscaleSelectedMaps(targetMaps, dstW, dstH, filter, upscaleOpts =
       const mapIndex = completed; // Current map being processed
       mapStartTimes[mapIndex] = performance.now();
 
-      // Use original map data as source (prevents cumulative upscaling on repeated clicks)
+      // Use original map data as source for pass 1; for pass 2 use pass 1's output (the canvas)
       const key = canvasId.replace('canvas-', '');
-      const originalMap = texOriginalMaps[key];
       let srcCanvas;
-      if (originalMap) {
-        // Create source canvas from stored original map data
-        srcCanvas = document.createElement('canvas');
-        srcCanvas.width = originalMap.width;
-        srcCanvas.height = originalMap.height;
-        const srcCtx = srcCanvas.getContext('2d');
-        const imageData = new ImageData(originalMap.data, originalMap.width, originalMap.height);
-        srcCtx.putImageData(imageData, 0, 0);
+      if (pass === 1) {
+        // Pass 1: use original map to prevent cumulative upscaling on repeated clicks
+        const originalMap = texOriginalMaps[key];
+        if (originalMap) {
+          srcCanvas = document.createElement('canvas');
+          srcCanvas.width = originalMap.width;
+          srcCanvas.height = originalMap.height;
+          const srcCtx = srcCanvas.getContext('2d');
+          const imageData = new ImageData(originalMap.data, originalMap.width, originalMap.height);
+          srcCtx.putImageData(imageData, 0, 0);
+        } else {
+          srcCanvas = document.createElement('canvas');
+          srcCanvas.width = canvas.width;
+          srcCanvas.height = canvas.height;
+          const srcCtx = srcCanvas.getContext('2d');
+          srcCtx.drawImage(canvas, 0, 0);
+        }
       } else {
-        // Fallback to current canvas if original not available
-        srcCanvas = document.createElement('canvas');
-        srcCanvas.width = canvas.width;
-        srcCanvas.height = canvas.height;
-        const srcCtx = srcCanvas.getContext('2d');
-        srcCtx.drawImage(canvas, 0, 0);
+        // Pass 2 (chain filter): use the canvas which now holds pass 1's output at dstW x dstH
+        srcCanvas = canvas;
       }
 
       try {
@@ -7151,7 +7160,7 @@ async function upscaleSelectedMaps(targetMaps, dstW, dstH, filter, upscaleOpts =
           if (progressPct) progressPct.textContent = pct + '%';
           if (progressText) progressText.textContent = 'Upscaling ' + canvasId.replace('canvas-','').toUpperCase() + passLabel + etaText;
           updateStatus('<div class="tex-loading-wrap"><div class="tex-spinner"></div><div class="tex-loading-text">Upscaling ' + canvasId.replace('canvas-','').toUpperCase() + passLabel + '... ' + pct + '%' + etaText + '</div></div>');
-        }, upscaleOpts.useGPU !== false, signal);
+        }, upscaleOpts.useGPU !== false, signal, false, 'none', pass === 2);
         canvas.width = upscaledCanvas.width;
         canvas.height = upscaledCanvas.height;
         const ctx = canvas.getContext('2d');
@@ -8711,13 +8720,14 @@ function initTexUploadZone() {
 }
 
 // Update source preview
-function updateTexSourcePreview(img, file) {
+async function updateTexSourcePreview(img, file) {
   const placeholder = document.getElementById('tex-source-placeholder');
   const canvas = document.getElementById('tex-source-canvas');
   const ctx = canvas.getContext('2d');
 
   canvas.width = img.width;
   canvas.height = img.height;
+  await img.decode();
   ctx.drawImage(img, 0, 0);
 
   placeholder.style.display = 'none';
