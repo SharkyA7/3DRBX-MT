@@ -11,6 +11,63 @@ const SYNCED = ['index.html', 'uv-checker.html', 'sw.js', 'manifest.json'];
 const MODALS = ['settings-modal', 'uv-2d-panel', 'sheet-tools', 'sheet-options', 'sheet-layers'];
 let failed = 0;
 
+// Parse vercel.json builds to get list of deployed static files
+function getVercelBuilds() {
+  const vercel = JSON.parse(fs.readFileSync('vercel.json', 'utf8'));
+  const builds = vercel.builds || [];
+  const staticFiles = new Set();
+  for (const b of builds) {
+    if (b.use === '@vercel/static' && b.src) {
+      // Handle glob patterns like icons/**
+      if (b.src.includes('**')) {
+        const prefix = b.src.replace('/**', '');
+        // We can't enumerate glob files here, but we can check the prefix
+        staticFiles.add(prefix + '/');
+      } else {
+        staticFiles.add(b.src);
+      }
+    }
+  }
+  return staticFiles;
+}
+
+// Check that all local script/Worker references are in vercel.json builds
+function checkStaticReferences(html, filename, vercelBuilds) {
+  // Find <script src="/..."> references
+  const scriptRe = /<script\s+src=["']\/([^"']+)["']/gi;
+  let m;
+  while ((m = scriptRe.exec(html)) !== null) {
+    const src = m[1];
+    // Check if this file is in vercel builds (or under a glob prefix)
+    let found = false;
+    for (const v of vercelBuilds) {
+      if (v.endsWith('/') && src.startsWith(v)) { found = true; break; }
+      if (v === src) { found = true; break; }
+    }
+    if (!found) {
+      failed++;
+      const line = html.slice(0, m.index).split('\n').length;
+      console.error(`FAIL ${filename}: local script "/${src}" not listed in vercel.json builds (line ${line})`);
+    }
+  }
+
+  // Find new Worker('/...') references
+  const workerRe = /new Worker\(["']\/([^"']+)["']/gi;
+  while ((m = workerRe.exec(html)) !== null) {
+    const src = m[1];
+    let found = false;
+    for (const v of vercelBuilds) {
+      if (v.endsWith('/') && src.startsWith(v)) { found = true; break; }
+      if (v === src) { found = true; break; }
+    }
+    if (!found) {
+      failed++;
+      const line = html.slice(0, m.index).split('\n').length;
+      console.error(`FAIL ${filename}: Worker "/${src}" not listed in vercel.json builds (line ${line})`);
+    }
+  }
+}
+
 // Check modal/sheet elements exist and no divs left unclosed
 // Only runs on uv-checker.html since other pages don't have these elements
 function checkMarkup(html, filename) {
@@ -60,9 +117,15 @@ function checkMarkup(html, filename) {
   }
 }
 
+// Get vercel builds once
+const vercelBuilds = getVercelBuilds();
+
 for (const page of PAGES) {
   if (!fs.existsSync(page)) continue;
   const html = fs.readFileSync(page, 'utf8');
+
+  // Check static references (scripts, Workers) are in vercel.json builds
+  checkStaticReferences(html, page, vercelBuilds);
 
   // Markup structure check
   checkMarkup(html, page);

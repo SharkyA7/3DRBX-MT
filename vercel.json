@@ -52,6 +52,26 @@
     {
       "src": "patch-history.html",
       "use": "@vercel/static"
+    },
+    {
+      "src": "upscale-gpu.js",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "upscale-worker.js",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "privacy.html",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "terms.html",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "google48f0d8af696593ae.html",
+      "use": "@vercel/static"
     }
   ],
   "routes": [
