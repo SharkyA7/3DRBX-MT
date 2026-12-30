@@ -3220,7 +3220,7 @@ const BASE = '';
 // Roblox asset routes (mesh, texture, 2D image) -- repeat downloads of the
 // same asset hit this cache instead of re-fetching from Vercel/Roblox each
 // time. Everything else still uses the relative BASE path above.
-const EDGE_BASE = 'https://3drbx-mt.shafarois5.workers.dev';
+const EDGE_BASE = window.location.origin;
 
 // ── TABS ──────────────────────────────────────────────────────────
 function switchTab(name){
