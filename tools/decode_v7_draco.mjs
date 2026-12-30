@@ -110,7 +110,7 @@ console.log('\n=== Decoder Status ===');
 console.log('three.js DRACOLoader (browser): WORKS - decodes successfully');
 console.log('Official Google Draco Emscripten (/tmp/draco): FAILS - "Not a Draco file"');
 console.log('draco3d npm (1.5.9): RETURNS ZEROS - attribute ID mismatch');
-console.log('@draco-rust/decoder: FAILS - "Bitstream version unsupported"');
+console.log('@draco-rust/decoder: WORKS - decodes v7 sample successfully (v0.6.0)');
 console.log('three.js DRACOLoader (Node): HANGS - requires Web Workers');
 
 console.log('\n=== Backend Behavior (CORRECT) ===');
