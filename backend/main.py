@@ -5452,16 +5452,12 @@ def proxy_avatar_3d():
             "Accept": "application/json",
             "Referer": "https://www.roblox.com/",
         }
+        if API_KEY: h["x-api-key"] = API_KEY
         # Jangan kirim cookie ke thumbnail - menyebabkan 401
         with httpx.Client(timeout=15, follow_redirects=True) as c:
             r = c.get(f"https://thumbnails.roblox.com/v1/users/avatar-3d?userId={uid}", headers=h)
             if r.is_success: return jsonify(r.json()), r.status_code
-        # Fallback allorigins
-        proxy = f"https://api.allorigins.win/get?url=https://thumbnails.roblox.com/v1/users/avatar-3d?userId={uid}"
-        with httpx.Client(timeout=15) as c:
-            r = c.get(proxy)
-            import json as _j
-            return jsonify(_j.loads(r.json()["contents"])), 200
+        return jsonify({"error": "avatar-3d request failed"}), r.status_code
     except Exception as e:
         return safe_error(e)
 
